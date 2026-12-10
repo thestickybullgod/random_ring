@@ -101,6 +101,8 @@ If the call isn't detected, turn on **Also shuffle on a timer**, and exempt Rand
 - **Reinstalling** the app loses ownership of the clips it made before, so Android won't let the new install delete them. Remove leftover files from `Ringtones/RandomRing/` with a file manager.
 - **Moved or deleted the song?** Status shows "Can't read the song anymore". Pick it again.
 - **Songs from cloud apps** (OneDrive, Google Drive, Dropbox...) are copied in full on every shuffle, which needs the cloud app and a connection. If one can't be read, Status names the app; download the song to your phone and add it from there.
+- **"Vibrate first, then ring gradually"** (also called "Ring gradually", under Sound & vibration → Vibration & haptics) keeps the ring silent for about 6 seconds and then raises the volume slowly. A call that rings for 10 seconds is barely audible with any ringtone, so turn it off to hear your clips from the first second.
+- **SIM 2 fixed file on Motorola**: the ringer's first attempt to open the file is refused, and the phone plays it through a second player about half a second later. The ringtone still plays.
 - **The first fraction of a second** of an MP3 clip can sound slightly rough, because MP3 frames can borrow data from the frame before. This is usually inaudible.
 
 ### Dual SIM / eSIM
