@@ -7,6 +7,7 @@ import android.content.Context
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.OutOfQuotaPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.workDataOf
@@ -31,6 +32,7 @@ object ShuffleScheduler {
     fun shuffleNow(context: Context, trigger: String) {
         val request = OneTimeWorkRequestBuilder<ShuffleWorker>()
             .setInputData(workDataOf(KEY_TRIGGER to trigger))
+            .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
             .build()
         WorkManager.getInstance(context)
             .enqueueUniqueWork(UNIQUE_ONE_TIME, ExistingWorkPolicy.KEEP, request)
@@ -47,9 +49,12 @@ object ShuffleScheduler {
                     KEY_SIM_SLOT to simSlot,
                 ),
             )
+            // Run now, not when Android gets round to it, so the next call rings with the new clip.
+            .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
             .build()
+        // Queued after any shuffle still running, so a call on the other line isn't dropped.
         WorkManager.getInstance(context)
-            .enqueueUniqueWork(UNIQUE_ONE_TIME, ExistingWorkPolicy.KEEP, request)
+            .enqueueUniqueWork(UNIQUE_ONE_TIME, ExistingWorkPolicy.APPEND_OR_REPLACE, request)
     }
 
     /** Starts, updates or cancels the "shuffle every N minutes" timer. */

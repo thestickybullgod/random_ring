@@ -3,13 +3,43 @@
 
 package io.github.thestickybullgod.randomring.work
 
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.content.Context
+import androidx.core.app.NotificationCompat
 import androidx.work.CoroutineWorker
+import androidx.work.ForegroundInfo
 import androidx.work.WorkerParameters
+import io.github.thestickybullgod.randomring.R
 import io.github.thestickybullgod.randomring.data.SettingsStore
 import io.github.thestickybullgod.randomring.data.ShuffleAfter
 
 class ShuffleWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+
+    /**
+     * Shuffles run as expedited work, so the next call already rings with the new clip. Android
+     * 12+ runs that as an expedited job; Android 8 to 11 runs it as a foreground service for the
+     * few seconds it takes, which needs this quiet notification.
+     */
+    override suspend fun getForegroundInfo(): ForegroundInfo {
+        val app = applicationContext
+        val manager = app.getSystemService(NotificationManager::class.java)
+        manager.createNotificationChannel(
+            NotificationChannel(CHANNEL, app.getString(R.string.notif_channel), NotificationManager.IMPORTANCE_MIN),
+        )
+        val notification = NotificationCompat.Builder(app, CHANNEL)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(app.getString(R.string.notif_making_clip))
+            .setPriority(NotificationCompat.PRIORITY_MIN)
+            .setSilent(true)
+            .build()
+        return ForegroundInfo(NOTIFICATION_ID, notification)
+    }
+
+    private companion object {
+        const val CHANNEL = "shuffle"
+        const val NOTIFICATION_ID = 1
+    }
 
     override suspend fun doWork(): Result {
         val trigger = inputData.getString(ShuffleScheduler.KEY_TRIGGER) ?: ShuffleScheduler.TRIGGER_MANUAL

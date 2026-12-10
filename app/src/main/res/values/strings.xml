@@ -128,6 +128,8 @@
     <string name="error_all_songs">Couldn\'t make a clip. Tried: %1$s.</string>
     <string name="error_skipped">Skipped: %1$s.</string>
     <string name="reason_unsupported">format %1$s isn\'t supported</string>
+    <string name="notif_channel">Making new clips</string>
+    <string name="notif_making_clip">Making a new ringtone clip…</string>
     <string name="reason_cloud">can\'t process files from %1$s. Download the song to your phone, then add it from there</string>
     <string name="reason_cloud_app">a cloud app</string>
     <string name="reason_unreadable">can\'t be read anymore; remove it and add it again</string>

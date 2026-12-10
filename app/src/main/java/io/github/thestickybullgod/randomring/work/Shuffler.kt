@@ -73,7 +73,13 @@ object Shuffler {
         for (line in lines) {
             val tracks = if (line == Line.SIM1) settings.tracks else settings.sim2List
             if (tracks.isEmpty()) {
-                notes += label(line, app.getString(if (line == Line.SIM1) R.string.error_no_song else R.string.error_no_sim2_song))
+                // With Both, an empty list leaves that line's ringtone alone, so one SIM can be
+                // shuffled on its own. It's only a problem when no line has songs.
+                val otherHasSongs = settings.lines == Lines.BOTH &&
+                    (if (line == Line.SIM1) settings.sim2List else settings.tracks).isNotEmpty()
+                if (!otherHasSongs) {
+                    notes += label(line, app.getString(if (line == Line.SIM1) R.string.error_no_song else R.string.error_no_sim2_song))
+                }
                 continue
             }
             val fixedFile = line == Line.SIM2 && settings.sim2Method == Sim2Method.FIXED_FILE
@@ -145,7 +151,7 @@ object Shuffler {
 
         val message = notes.joinToString("\n").ifEmpty { null }
         store.recordError(message)
-        return if (succeeded > 0) Outcome.Success else Outcome.Failed(message ?: "")
+        return if (succeeded > 0 || message == null) Outcome.Success else Outcome.Failed(message)
     }
 
     private class ClipFailure(message: String) : Exception(message)
