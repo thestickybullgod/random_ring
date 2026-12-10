@@ -14,32 +14,26 @@ import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
 import android.provider.Settings
+import androidx.core.net.toUri
 import io.github.thestickybullgod.randomring.audio.ClipGenerator
-import io.github.thestickybullgod.randomring.data.Lines
 import io.github.thestickybullgod.randomring.data.RingtoneSnapshot
-import io.github.thestickybullgod.randomring.data.Slot
 import java.io.File
 import java.io.IOException
 
 /**
- * Publishes clips to MediaStore and sets them as the ringtone.
+ * Publishes clips to MediaStore and sets them as ringtones.
  *
- * Each clip becomes a new MediaStore entry (named after the A/B slot it fills), and older
- * clips are deleted once the new one is set. A fresh URI every time matters: some phones,
- * Samsung especially, cache the ringtone by URI and ignore a file rewritten in place.
+ * SIM 1 (the default ringtone) gets a new MediaStore entry for every clip, named after the A/B
+ * slot it fills, and older clips are deleted once the new one is set. A fresh URI every time
+ * matters: some phones, Samsung especially, cache the ringtone by URI and ignore a file
+ * rewritten in place.
+ *
+ * SIM 2 has no public API. Random Ring either writes the phone maker's own setting (refused on
+ * many phones) or keeps one fixed file the user selects once, and rewrites its contents.
  */
 class RingtoneSetter(private val context: Context) {
 
     class MissingPermissionException(message: String) : SecurityException(message)
-
-    /** The phone refused a write to its second-line ringtone setting. */
-    class SecondLineRefusedException : IOException("Second-line ringtone setting refused")
-
-    data class Result(
-        val uri: Uri,
-        /** Whether the second-line ringtone was set; null if it wasn't asked for. */
-        val sim2Set: Boolean?,
-    )
 
     private val resolver get() = context.contentResolver
 
@@ -86,15 +80,15 @@ class RingtoneSetter(private val context: Context) {
         RingtoneManager.setActualDefaultRingtoneUri(context, RingtoneManager.TYPE_RINGTONE, uri)
     }
 
-    /** Puts back the ringtones in [snapshot] and deletes this app's clips. */
-    fun restore(snapshot: RingtoneSnapshot) {
+    /** Puts back the ringtones in [snapshot] and deletes this app's clips, except [keep]. */
+    fun restore(snapshot: RingtoneSnapshot, keep: Set<Uri> = emptySet()) {
         setDefault(snapshot.defaultUri?.let(Uri::parse))
         for ((key, value) in snapshot.secondLine) {
             runCatching {
                 if (Settings.System.getString(resolver, key) != value) Settings.System.putString(resolver, key, value)
             }
         }
-        deleteOtherClips(keep = null)
+        deleteOtherClips(keep)
     }
 
     /** A display name for a ringtone URI, or null if it can't be read. */
@@ -110,35 +104,25 @@ class RingtoneSetter(private val context: Context) {
         return a != null && a == b && current.authority == clipUri.authority
     }
 
-    /** Publishes [clip], sets it for [lines], and removes older clips. */
-    fun install(clip: ClipGenerator.Clip, slot: Slot, lines: Lines): Result {
+    private fun checkCanPublish() {
         if (!canWriteSettings()) throw MissingPermissionException("WRITE_SETTINGS not granted")
         if (needsLegacyStoragePermission()) throw MissingPermissionException("Storage permission not granted")
+    }
 
-        val uri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            insertScoped(clip, slot)
+    /** Adds [clip] to MediaStore as a new ringtone entry; [label] goes into its file name. */
+    fun publish(clip: ClipGenerator.Clip, label: String, title: String = TITLE): Uri {
+        checkCanPublish()
+        val name = "random_ring_${label}_${System.currentTimeMillis()}.${clip.extension}"
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            insertScoped(clip, name, title)
         } else {
-            insertLegacy(clip, slot)
+            insertLegacy(clip, name, title)
         }
+    }
 
-        var sim2Set: Boolean? = null
-        try {
-            if (lines.includesSim1) {
-                RingtoneManager.setActualDefaultRingtoneUri(context, RingtoneManager.TYPE_RINGTONE, uri)
-            }
-            if (lines.includesSim2) {
-                sim2Set = setSecondLine(uri)
-                if (!sim2Set && !lines.includesSim1) {
-                    throw SecondLineRefusedException()
-                }
-            }
-        } catch (e: Exception) {
-            runCatching { resolver.delete(uri, null, null) }
-            throw e
-        }
-
-        deleteOtherClips(keep = uri)
-        return Result(uri, sim2Set)
+    /** Deletes one of this app's entries, ignoring errors. */
+    fun delete(uri: Uri) {
+        runCatching { resolver.delete(uri, null, null) }
     }
 
     /**
@@ -146,7 +130,8 @@ class RingtoneSetter(private val context: Context) {
      * own system setting. Since Android 6, writing a non-standard key is often refused, so
      * this is best-effort: it returns true if at least one known key was written.
      */
-    private fun setSecondLine(uri: Uri): Boolean {
+    fun setSecondLine(uri: Uri): Boolean {
+        checkCanPublish()
         var any = false
         for (key in SECOND_LINE_KEYS) {
             val ok = runCatching { Settings.System.putString(resolver, key, uri.toString()) }
@@ -156,11 +141,52 @@ class RingtoneSetter(private val context: Context) {
         return any
     }
 
-    private fun displayName(slot: Slot, clip: ClipGenerator.Clip) =
-        "random_ring_${slot.name.lowercase()}_${System.currentTimeMillis()}.${clip.extension}"
+    /**
+     * Writes [clip] into the fixed SIM 2 file, which the user selects once as the SIM 2
+     * ringtone. Rewrites [existing] in place when it still exists; otherwise creates the file
+     * and returns its new URI (the user then has to select it again).
+     */
+    fun writeFixedFile(existing: Uri?, clip: ClipGenerator.Clip): Uri {
+        checkCanPublish()
+        if (existing != null && exists(existing)) {
+            try {
+                resolver.openOutputStream(existing, "wt")?.use { out ->
+                    clip.file.inputStream().use { it.copyTo(out) }
+                } ?: throw IOException("Can't open the SIM 2 file")
+                // MediaStore rescans the file when it's closed.
+                return existing
+            } catch (e: Exception) {
+                if (exists(existing)) throw e
+            }
+        }
+        val name = "$FIXED_SIM2_NAME.${clip.extension}"
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            insertScoped(clip, name, FIXED_SIM2_TITLE)
+        } else {
+            insertLegacy(clip, name, FIXED_SIM2_TITLE)
+        }
+    }
 
-    private fun ringtoneValues(clip: ClipGenerator.Clip) = ContentValues().apply {
-        put(MediaStore.MediaColumns.TITLE, TITLE)
+    /** True if [uri] still names an entry in MediaStore. */
+    fun exists(uri: Uri): Boolean = runCatching {
+        resolver.query(uri, arrayOf(MediaStore.MediaColumns._ID), null, null, null)?.use { it.moveToFirst() } ?: false
+    }.getOrDefault(false)
+
+    /**
+     * Whether the phone's second-line ringtone setting points to [uri]: true or false when the
+     * setting can be read, null when Android doesn't let apps read it.
+     */
+    fun isSecondLineUsing(uri: Uri): Boolean? {
+        val id = runCatching { ContentUris.parseId(uri) }.getOrNull() ?: return null
+        val values = SECOND_LINE_KEYS.mapNotNull { key ->
+            runCatching { Settings.System.getString(resolver, key) }.getOrNull()
+        }
+        if (values.isEmpty()) return null
+        return values.any { v -> runCatching { ContentUris.parseId(v.toUri()) }.getOrNull() == id }
+    }
+
+    private fun ringtoneValues(clip: ClipGenerator.Clip, title: String) = ContentValues().apply {
+        put(MediaStore.MediaColumns.TITLE, title)
         put(MediaStore.MediaColumns.MIME_TYPE, clip.mimeType)
         put(MediaStore.Audio.AudioColumns.IS_RINGTONE, 1)
         put(MediaStore.Audio.AudioColumns.IS_NOTIFICATION, 0)
@@ -168,9 +194,9 @@ class RingtoneSetter(private val context: Context) {
         put(MediaStore.Audio.AudioColumns.IS_MUSIC, 0)
     }
 
-    private fun insertScoped(clip: ClipGenerator.Clip, slot: Slot): Uri {
-        val values = ringtoneValues(clip).apply {
-            put(MediaStore.MediaColumns.DISPLAY_NAME, displayName(slot, clip))
+    private fun insertScoped(clip: ClipGenerator.Clip, name: String, title: String): Uri {
+        val values = ringtoneValues(clip, title).apply {
+            put(MediaStore.MediaColumns.DISPLAY_NAME, name)
             put(MediaStore.MediaColumns.RELATIVE_PATH, RELATIVE_PATH)
             put(MediaStore.MediaColumns.IS_PENDING, 1)
         }
@@ -189,12 +215,12 @@ class RingtoneSetter(private val context: Context) {
     }
 
     @Suppress("DEPRECATION")
-    private fun insertLegacy(clip: ClipGenerator.Clip, slot: Slot): Uri {
+    private fun insertLegacy(clip: ClipGenerator.Clip, name: String, title: String): Uri {
         val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_RINGTONES), FOLDER)
         if (!dir.isDirectory && !dir.mkdirs()) throw IOException("Can't create $dir")
-        val file = File(dir, displayName(slot, clip))
+        val file = File(dir, name)
         clip.file.copyTo(file, overwrite = true)
-        val values = ringtoneValues(clip).apply {
+        val values = ringtoneValues(clip, title).apply {
             put(MediaStore.MediaColumns.DATA, file.absolutePath)
             put(MediaStore.MediaColumns.SIZE, file.length())
         }
@@ -206,12 +232,12 @@ class RingtoneSetter(private val context: Context) {
     }
 
     /**
-     * Deletes every clip this app made except [keep]. On Android 10+ an app without media
-     * read permission only sees its own files, so this can't touch anything else.
+     * Deletes every clip this app made except those in [keep]. On Android 10+ an app without
+     * media read permission only sees its own files, so this can't touch anything else.
      */
     @Suppress("DEPRECATION")
-    fun deleteOtherClips(keep: Uri?) {
-        val keepId = keep?.let { runCatching { ContentUris.parseId(it) }.getOrNull() }
+    fun deleteOtherClips(keep: Set<Uri>) {
+        val keepIds = keep.mapNotNull { runCatching { ContentUris.parseId(it) }.getOrNull() }.toSet()
         val collection = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
         val scoped = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
         val projection = if (scoped) {
@@ -229,7 +255,7 @@ class RingtoneSetter(private val context: Context) {
             resolver.query(collection, projection, selection, args, null)?.use { c ->
                 while (c.moveToNext()) {
                     val id = c.getLong(0)
-                    if (id != keepId) stale += id to (if (scoped) null else c.getString(1))
+                    if (id !in keepIds) stale += id to (if (scoped) null else c.getString(1))
                 }
             }
         }
@@ -241,6 +267,8 @@ class RingtoneSetter(private val context: Context) {
 
     companion object {
         const val TITLE = "Random Ring"
+        const val FIXED_SIM2_TITLE = "Random Ring (SIM 2)"
+        private const val FIXED_SIM2_NAME = "random_ring_sim2"
         const val FOLDER = "RandomRing"
         val RELATIVE_PATH = "${Environment.DIRECTORY_RINGTONES}/$FOLDER/"
 

@@ -64,9 +64,26 @@
     <string name="lines_sim1">SIM 1 (default)</string>
     <string name="lines_sim2">SIM 2</string>
     <string name="lines_both">Both</string>
-    <string name="lines_note">Android only lets apps set the default ringtone. SIM 2 uses your phone maker\'s own setting and may not work on every phone.</string>
-    <string name="error_sim2_only_refused">This phone doesn\'t let apps change the SIM 2 ringtone, so nothing was changed. Set Phone line to SIM 1.</string>
-    <string name="error_sim2_refused">The clip was set for SIM 1, but this phone doesn\'t let apps change the SIM 2 ringtone.</string>
+    <string name="lines_note">Android only lets apps set the default ringtone, which is SIM 1 on most phones. For SIM 2, Random Ring uses one of the methods below.</string>
+
+    <!-- SIM 2 -->
+    <string name="songs_sim1_title">SIM 1 songs (%1$d)</string>
+    <string name="songs_sim2_title">SIM 2 songs (%1$d)</string>
+    <string name="preview_sim1">Preview SIM 1</string>
+    <string name="preview_sim2">Preview SIM 2</string>
+    <string name="sim2_method_title">How to change SIM 2:</string>
+    <string name="sim2_method_file">Fixed file</string>
+    <string name="sim2_method_setting">Phone setting</string>
+    <string name="sim2_file_note">One time only: open your phone\'s sound settings, choose the SIM 2 ringtone, and select \"Random Ring (SIM 2)\". Random Ring then changes what that file plays.</string>
+    <string name="sim2_file_waiting">The SIM 2 file is made with the first SIM 2 clip.</string>
+    <string name="sim2_file_ready">\"Random Ring (SIM 2)\" is ready to select.</string>
+    <string name="sim2_file_selected">SIM 2 is using \"Random Ring (SIM 2)\".</string>
+    <string name="sim2_file_not_selected">SIM 2 isn\'t using \"Random Ring (SIM 2)\" yet. Select it in your sound settings.</string>
+    <string name="sim2_open_sound">Open sound settings</string>
+    <string name="sim2_setting_note">Writes your phone maker\'s SIM 2 ringtone setting. This works on some Samsung, Xiaomi and Oppo phones; most others refuse it.</string>
+    <string name="separate_list">Separate song list for SIM 2</string>
+    <string name="status_sim1_clip">SIM 1 clip: %1$s · %2$s–%3$s</string>
+    <string name="status_sim2_clip">SIM 2 clip: %1$s · %2$s–%3$s</string>
 
     <!-- Status -->
     <string name="status_title">Status</string>
@@ -90,12 +107,18 @@
     <string name="restore_confirm_yes">Stop and restore</string>
     <string name="restore_confirm_no">Cancel</string>
     <string name="restore_picker_title">Choose your ringtone</string>
+    <string name="restore_done_sim2_file">Random Ring has stopped and your SIM 1 ringtone is restored. SIM 2 still plays \"Random Ring (SIM 2)\": choose another SIM 2 ringtone in your sound settings.</string>
     <string name="restore_done">Random Ring has stopped and your ringtone is restored.</string>
     <string name="restore_failed">Couldn\'t restore the ringtone. Pick one in your phone\'s sound settings.</string>
     <string name="restore_silent">Silent</string>
     <string name="restore_unknown">your previous ringtone</string>
 
     <!-- Errors -->
+    <string name="line_sim1_message">SIM 1: %1$s</string>
+    <string name="line_sim2_message">SIM 2: %1$s</string>
+    <string name="error_no_sim2_song">Add songs to the SIM 2 list.</string>
+    <string name="error_sim2_setting_refused">This phone doesn\'t let apps change the SIM 2 ringtone setting. Switch SIM 2 to \"Fixed file\".</string>
+    <string name="error_sim2_file_recreated">The SIM 2 file was missing and has been made again. Select \"Random Ring (SIM 2)\" as your SIM 2 ringtone again.</string>
     <string name="error_no_song">Pick a song first.</string>
     <string name="error_no_settings_permission">Random Ring isn\'t allowed to change the ringtone. Grant \"Modify system settings\" access.</string>
     <string name="error_no_storage_permission">Random Ring needs storage access on this Android version.</string>

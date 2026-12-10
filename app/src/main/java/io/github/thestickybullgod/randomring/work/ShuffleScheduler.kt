@@ -16,6 +16,7 @@ object ShuffleScheduler {
     const val KEY_TRIGGER = "trigger"
     const val KEY_RANG = "rang"
     const val KEY_ANSWERED = "answered"
+    const val KEY_SIM_SLOT = "sim_slot"
     const val TRIGGER_MANUAL = "manual"
     const val TRIGGER_CALL = "call"
     const val TRIGGER_PERIODIC = "periodic"
@@ -36,9 +37,16 @@ object ShuffleScheduler {
     }
 
     /** Queues a shuffle for a call that just ended; the worker checks whether it counts. */
-    fun shuffleAfterCall(context: Context, rang: Boolean, answered: Boolean) {
+    fun shuffleAfterCall(context: Context, rang: Boolean, answered: Boolean, simSlot: Int) {
         val request = OneTimeWorkRequestBuilder<ShuffleWorker>()
-            .setInputData(workDataOf(KEY_TRIGGER to TRIGGER_CALL, KEY_RANG to rang, KEY_ANSWERED to answered))
+            .setInputData(
+                workDataOf(
+                    KEY_TRIGGER to TRIGGER_CALL,
+                    KEY_RANG to rang,
+                    KEY_ANSWERED to answered,
+                    KEY_SIM_SLOT to simSlot,
+                ),
+            )
             .build()
         WorkManager.getInstance(context)
             .enqueueUniqueWork(UNIQUE_ONE_TIME, ExistingWorkPolicy.KEEP, request)

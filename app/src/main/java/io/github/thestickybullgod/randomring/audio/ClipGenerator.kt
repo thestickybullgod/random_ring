@@ -43,7 +43,16 @@ class ClipGenerator(private val context: Context) {
         val endMs: Long,
     )
 
-    suspend fun generate(source: Uri, clipLengthMs: Long, random: Random = Random.Default): Clip =
+    /**
+     * Cuts a random clip from [source]. With [forceM4a], the result is always an .m4a (MP3 songs
+     * are re-encoded), for a file whose format must stay the same from clip to clip.
+     */
+    suspend fun generate(
+        source: Uri,
+        clipLengthMs: Long,
+        random: Random = Random.Default,
+        forceM4a: Boolean = false,
+    ): Clip =
         withContext(Dispatchers.IO) {
             val outDir = File(context.cacheDir, "clips").apply { mkdirs() }
             outDir.listFiles()?.forEach { it.delete() }
@@ -58,7 +67,7 @@ class ClipGenerator(private val context: Context) {
                 } ?: throw UnsupportedFormatException(null)
                 val format = extractor.getTrackFormat(track)
                 when (val mime = format.getString(MediaFormat.KEY_MIME)) {
-                    MediaFormat.MIMETYPE_AUDIO_MPEG ->
+                    MediaFormat.MIMETYPE_AUDIO_MPEG if !forceM4a ->
                         copyMp3(source, clipLengthUs, random, File(outDir, "clip.mp3"))
                     MediaFormat.MIMETYPE_AUDIO_AAC ->
                         remuxAac(extractor, track, format, source, clipLengthUs, random, File(outDir, "clip.m4a"))

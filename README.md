@@ -104,7 +104,12 @@ If the call isn't detected, turn on **Also shuffle on a timer**, and exempt Rand
 
 ### Dual SIM / eSIM
 
-Android's public API sets only **the default ringtone**, which on most dual-SIM phones is SIM 1. There's no standard API for SIM 2's ringtone, so phone makers each store it in their own system setting. With **SIM 2** or **Both** selected, Random Ring also tries the known settings (`ringtone_2` on Samsung and MediaTek phones, `ringtone_sim2` on Oppo/OnePlus/realme, `ringtone_sound_slot_2` on Xiaomi). Since Android 6, many phones refuse writes to such settings. If yours refuses, Status says so and SIM 1 still gets the clip.
+Android's public API sets only **the default ringtone**, which on most dual-SIM phones is SIM 1. There's no standard API for SIM 2's ringtone, so with **SIM 2** or **Both** selected, Random Ring offers two methods:
+
+- **Fixed file** (default): Random Ring keeps one file, "Random Ring (SIM 2)", in `Ringtones/RandomRing/`. You select it once as the SIM 2 ringtone in your phone's sound settings, and Random Ring rewrites what it plays on each shuffle. The file is always M4A, so MP3 songs are re-encoded for it. Phones that cache ringtones (some Samsung models) may keep playing an older clip.
+- **Phone setting**: writes the phone maker's own setting (`ringtone_2` on Samsung, Motorola and MediaTek phones, `ringtone_sim2` on Oppo/OnePlus/realme, `ringtone_sound_slot_2` on Xiaomi). Since Android 6 many phones refuse this; a Moto G 5G (2024) on Android 15 does.
+
+With **Both**, you can give SIM 2 a **separate song list**. After a call, only the line that rang gets a new clip, when the phone reports which SIM it was; otherwise both do. **Stop and restore** puts back SIM 1's ringtone; with the fixed file, pick another SIM 2 ringtone yourself in the sound settings.
 
 ## Making a release
 

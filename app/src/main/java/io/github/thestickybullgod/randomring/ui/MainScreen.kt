@@ -57,6 +57,9 @@ import io.github.thestickybullgod.randomring.R
 import io.github.thestickybullgod.randomring.data.Lines
 import io.github.thestickybullgod.randomring.data.Settings
 import io.github.thestickybullgod.randomring.data.ShuffleAfter
+import io.github.thestickybullgod.randomring.data.Sim2Method
+import io.github.thestickybullgod.randomring.data.Track
+import io.github.thestickybullgod.randomring.work.Line
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -83,6 +86,9 @@ fun MainScreen(vm: MainViewModel, onAbout: () -> Unit) {
 
     val pickSongs = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         vm.onTracksPicked(uris)
+    }
+    val pickSim2Songs = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        vm.onTracksPicked(uris, sim2 = true)
     }
     val requestPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         vm.refreshSystemStatus()
@@ -178,28 +184,25 @@ fun MainScreen(vm: MainViewModel, onAbout: () -> Unit) {
                 ) { requestPermission.launch(Manifest.permission.READ_PHONE_STATE) }
             }
 
-            // ---- Song ----
-            Section(pluralStringResource(R.plurals.songs_title, s.tracks.size, s.tracks.size)) {
-                if (s.tracks.isEmpty()) {
-                    Text(stringResource(R.string.song_none))
-                }
-                s.tracks.forEach { track ->
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text(track.title, style = MaterialTheme.typography.titleSmall)
-                            if (track.durationMs > 0) {
-                                Text(formatDuration(track.durationMs), style = MaterialTheme.typography.bodySmall)
-                            }
-                        }
-                        TextButton(onClick = { vm.removeTrack(track.uri) }) { Text(stringResource(R.string.song_remove)) }
-                    }
-                }
-                if (s.tracks.size > 1) {
-                    Text(stringResource(R.string.songs_note), style = MaterialTheme.typography.bodySmall)
-                }
-                OutlinedButton(onClick = { pickSongs.launch(arrayOf("audio/*")) }) {
-                    Text(stringResource(if (s.tracks.isEmpty()) R.string.song_pick else R.string.song_add))
-                }
+            // ---- Songs ----
+            val separate = s.separateSim2List && s.lines == Lines.BOTH
+            SongList(
+                title = if (separate) {
+                    stringResource(R.string.songs_sim1_title, s.tracks.size)
+                } else {
+                    pluralStringResource(R.plurals.songs_title, s.tracks.size, s.tracks.size)
+                },
+                tracks = s.tracks,
+                onAdd = { pickSongs.launch(arrayOf("audio/*")) },
+                onRemove = { vm.removeTrack(it) },
+            )
+            if (separate) {
+                SongList(
+                    title = stringResource(R.string.songs_sim2_title, s.sim2Tracks.size),
+                    tracks = s.sim2Tracks,
+                    onAdd = { pickSim2Songs.launch(arrayOf("audio/*")) },
+                    onRemove = { vm.removeTrack(it, sim2 = true) },
+                )
             }
 
             // ---- Clip ----
@@ -214,15 +217,41 @@ fun MainScreen(vm: MainViewModel, onAbout: () -> Unit) {
                     steps = (Settings.MAX_CLIP_SEC - Settings.MIN_CLIP_SEC) / 5 - 1,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val haveSongs = (s.lines.includesSim1 && s.tracks.isNotEmpty()) ||
+                        (s.lines.includesSim2 && s.sim2List.isNotEmpty())
                     Button(
                         onClick = vm::shuffleNow,
-                        enabled = s.tracks.isNotEmpty() && system.canWriteSettings && !shuffling,
+                        enabled = haveSongs && system.canWriteSettings && !shuffling,
                     ) {
                         Text(stringResource(if (shuffling) R.string.shuffling else R.string.shuffle_now))
                     }
-                    // The clip being previewed is replaced (and deleted) by a shuffle.
-                    OutlinedButton(onClick = vm::togglePreview, enabled = s.activeClipUri != null && !shuffling) {
-                        Text(stringResource(if (previewing) R.string.stop else R.string.preview))
+                }
+                // The clip being previewed is replaced (and deleted) by a shuffle.
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val both = s.lines == Lines.BOTH
+                    if (s.lines.includesSim1) {
+                        OutlinedButton(
+                            onClick = { vm.togglePreview(Line.SIM1) },
+                            enabled = s.activeClipUri != null && !shuffling,
+                        ) {
+                            Text(
+                                stringResource(
+                                    when {
+                                        previewing == Line.SIM1 -> R.string.stop
+                                        both -> R.string.preview_sim1
+                                        else -> R.string.preview
+                                    },
+                                ),
+                            )
+                        }
+                    }
+                    if (s.lines.includesSim2) {
+                        OutlinedButton(
+                            onClick = { vm.togglePreview(Line.SIM2) },
+                            enabled = s.sim2ClipUri != null && !shuffling,
+                        ) {
+                            Text(stringResource(if (previewing == Line.SIM2) R.string.stop else R.string.preview_sim2))
+                        }
                     }
                 }
             }
@@ -310,6 +339,49 @@ fun MainScreen(vm: MainViewModel, onAbout: () -> Unit) {
                     }
                 }
                 Text(stringResource(R.string.lines_note), style = MaterialTheme.typography.bodySmall)
+                if (s.lines.includesSim2) {
+                    Text(stringResource(R.string.sim2_method_title), style = MaterialTheme.typography.bodySmall)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(
+                            Sim2Method.FIXED_FILE to R.string.sim2_method_file,
+                            Sim2Method.PHONE_SETTING to R.string.sim2_method_setting,
+                        ).forEach { (method, label) ->
+                            FilterChip(
+                                selected = s.sim2Method == method,
+                                onClick = { vm.setSim2Method(method) },
+                                label = { Text(stringResource(label)) },
+                            )
+                        }
+                    }
+                    if (s.sim2Method == Sim2Method.FIXED_FILE) {
+                        Text(stringResource(R.string.sim2_file_note), style = MaterialTheme.typography.bodySmall)
+                        Text(
+                            stringResource(
+                                when {
+                                    s.sim2FileUri == null -> R.string.sim2_file_waiting
+                                    system.sim2FileSelected == true -> R.string.sim2_file_selected
+                                    system.sim2FileSelected == false -> R.string.sim2_file_not_selected
+                                    else -> R.string.sim2_file_ready
+                                },
+                            ),
+                            color = if (system.sim2FileSelected == false) {
+                                MaterialTheme.colorScheme.tertiary
+                            } else {
+                                MaterialTheme.colorScheme.onSurface
+                            },
+                        )
+                        OutlinedButton(onClick = {
+                            context.startActivity(Intent(SystemSettings.ACTION_SOUND_SETTINGS))
+                        }) { Text(stringResource(R.string.sim2_open_sound)) }
+                    } else {
+                        Text(stringResource(R.string.sim2_setting_note), style = MaterialTheme.typography.bodySmall)
+                    }
+                    if (s.lines == Lines.BOTH) {
+                        SwitchRow(stringResource(R.string.separate_list), s.separateSim2List) { on ->
+                            vm.setSeparateSim2List(on)
+                        }
+                    }
+                }
             }
 
             // ---- Status ----
@@ -324,18 +396,32 @@ fun MainScreen(vm: MainViewModel, onAbout: () -> Unit) {
                         if (system.phoneStateGranted) R.string.status_phone_ok else R.string.status_phone_missing,
                     ),
                 )
-                if (s.lastClipAtMillis > 0) {
+                val both = s.lines == Lines.BOTH
+                if (s.lines.includesSim1) {
+                    if (s.lastClipAtMillis > 0) {
+                        Text(
+                            stringResource(
+                                if (both) R.string.status_sim1_clip else R.string.status_last_clip,
+                                formatWhen(context, s.lastClipAtMillis),
+                                formatDuration(s.lastClipStartMs),
+                                formatDuration(s.lastClipEndMs),
+                            ),
+                        )
+                        s.lastTrackTitle?.let { Text(stringResource(R.string.status_last_song, it)) }
+                    } else {
+                        Text(stringResource(R.string.status_no_clip))
+                    }
+                }
+                if (s.lines.includesSim2 && s.sim2ClipAtMillis > 0 && s.sim2ClipUri != null) {
                     Text(
                         stringResource(
-                            R.string.status_last_clip,
-                            formatWhen(context, s.lastClipAtMillis),
-                            formatDuration(s.lastClipStartMs),
-                            formatDuration(s.lastClipEndMs),
+                            R.string.status_sim2_clip,
+                            formatWhen(context, s.sim2ClipAtMillis),
+                            formatDuration(s.sim2ClipStartMs),
+                            formatDuration(s.sim2ClipEndMs),
                         ),
                     )
-                    s.lastTrackTitle?.let { Text(stringResource(R.string.status_last_song, it)) }
-                } else {
-                    Text(stringResource(R.string.status_no_clip))
+                    s.sim2TrackTitle?.let { Text(stringResource(R.string.status_last_song, it)) }
                 }
                 if (s.autoShuffle && s.shuffleAfter == ShuffleAfter.EVERY_NTH_RING) {
                     Text(stringResource(R.string.status_rings_left, s.everyNRings - s.ringCount))
@@ -350,7 +436,7 @@ fun MainScreen(vm: MainViewModel, onAbout: () -> Unit) {
             }
 
             // ---- Stop ----
-            if (s.activeClipUri != null || s.autoShuffle || s.periodicEnabled) {
+            if (s.activeClipUri != null || s.sim2ClipUri != null || s.autoShuffle || s.periodicEnabled) {
                 Section(null) {
                     Text(
                         system.previousTitle?.let { stringResource(R.string.restore_previous, it) }
@@ -362,6 +448,28 @@ fun MainScreen(vm: MainViewModel, onAbout: () -> Unit) {
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun SongList(title: String, tracks: List<Track>, onAdd: () -> Unit, onRemove: (Uri) -> Unit) {
+    Section(title) {
+        if (tracks.isEmpty()) Text(stringResource(R.string.song_none))
+        tracks.forEach { track ->
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(track.title, style = MaterialTheme.typography.titleSmall)
+                    if (track.durationMs > 0) {
+                        Text(formatDuration(track.durationMs), style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+                TextButton(onClick = { onRemove(track.uri) }) { Text(stringResource(R.string.song_remove)) }
+            }
+        }
+        if (tracks.size > 1) Text(stringResource(R.string.songs_note), style = MaterialTheme.typography.bodySmall)
+        OutlinedButton(onClick = onAdd) {
+            Text(stringResource(if (tracks.isEmpty()) R.string.song_pick else R.string.song_add))
         }
     }
 }

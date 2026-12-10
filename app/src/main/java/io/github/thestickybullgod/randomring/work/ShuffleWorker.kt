@@ -33,7 +33,14 @@ class ShuffleWorker(context: Context, params: WorkerParameters) : CoroutineWorke
         }
         if (!enabled) return Result.success()
 
-        return when (Shuffler.shuffle(applicationContext)) {
+        // After a call, only the line that rang gets a new clip, when the phone says which.
+        val only = when (inputData.getInt(ShuffleScheduler.KEY_SIM_SLOT, -1)) {
+            0 -> Line.SIM1
+            1 -> Line.SIM2
+            else -> null
+        }.takeIf { trigger == ShuffleScheduler.TRIGGER_CALL }
+
+        return when (Shuffler.shuffle(applicationContext, only)) {
             Shuffler.Outcome.Success -> Result.success()
             // The error is stored for the UI. Don't retry: the cause (no song, no permission,
             // unsupported format) won't fix itself, and the next call or timer tries again.
