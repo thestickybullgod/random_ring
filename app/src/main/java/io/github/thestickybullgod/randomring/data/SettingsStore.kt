@@ -12,6 +12,7 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -58,6 +59,12 @@ enum class ShuffleAfter {
     MISSED_ONLY,
 }
 
+/**
+ * The ringtones that were selected before Random Ring took over, so they can be restored.
+ * [defaultUri] null means the ringtone was set to silent.
+ */
+data class RingtoneSnapshot(val defaultUri: String?, val secondLine: Map<String, String>)
+
 data class Settings(
     val trackUri: Uri?,
     val trackTitle: String?,
@@ -76,6 +83,8 @@ data class Settings(
     val lastClipStartMs: Long,
     val lastClipEndMs: Long,
     val lastError: String?,
+    /** Null until Random Ring has saved the ringtone it replaced. */
+    val previousRingtone: RingtoneSnapshot?,
 ) {
     companion object {
         const val MIN_CLIP_SEC = 10
@@ -109,6 +118,9 @@ class SettingsStore(context: Context) {
         val LAST_CLIP_START = longPreferencesKey("last_clip_start_ms")
         val LAST_CLIP_END = longPreferencesKey("last_clip_end_ms")
         val LAST_ERROR = stringPreferencesKey("last_error")
+        val PREV_SAVED = booleanPreferencesKey("prev_saved")
+        val PREV_DEFAULT = stringPreferencesKey("prev_default")
+        val PREV_SECOND_LINE = stringSetPreferencesKey("prev_second_line")
     }
 
     val settings: Flow<Settings> = dataStore.data
@@ -172,6 +184,28 @@ class SettingsStore(context: Context) {
         if (message == null) it.remove(Keys.LAST_ERROR) else it[Keys.LAST_ERROR] = message
     }
 
+    suspend fun savePreviousRingtone(snapshot: RingtoneSnapshot) = dataStore.edit {
+        it[Keys.PREV_SAVED] = true
+        if (snapshot.defaultUri == null) it.remove(Keys.PREV_DEFAULT) else it[Keys.PREV_DEFAULT] = snapshot.defaultUri
+        it[Keys.PREV_SECOND_LINE] = snapshot.secondLine.map { (k, v) -> "$k$SEP$v" }.toSet()
+    }
+
+    /** After a restore: forget the saved ringtone and the current clip, stop automatic shuffles. */
+    suspend fun stopped() = dataStore.edit {
+        it.remove(Keys.PREV_SAVED)
+        it.remove(Keys.PREV_DEFAULT)
+        it.remove(Keys.PREV_SECOND_LINE)
+        it.remove(Keys.ACTIVE_CLIP_URI)
+        it.remove(Keys.LAST_CLIP_AT)
+        it.remove(Keys.LAST_ERROR)
+        it[Keys.AUTO_SHUFFLE] = false
+        it[Keys.PERIODIC_ENABLED] = false
+    }
+
+    private companion object {
+        const val SEP = "\u0001"
+    }
+
     private fun Preferences.toSettings() = Settings(
         trackUri = this[Keys.TRACK_URI]?.let(Uri::parse),
         trackTitle = this[Keys.TRACK_TITLE],
@@ -191,5 +225,13 @@ class SettingsStore(context: Context) {
         lastClipStartMs = this[Keys.LAST_CLIP_START] ?: 0L,
         lastClipEndMs = this[Keys.LAST_CLIP_END] ?: 0L,
         lastError = this[Keys.LAST_ERROR],
+        previousRingtone = if (this[Keys.PREV_SAVED] == true) {
+            RingtoneSnapshot(
+                defaultUri = this[Keys.PREV_DEFAULT],
+                secondLine = this[Keys.PREV_SECOND_LINE].orEmpty().mapNotNull { entry ->
+                    entry.split(SEP, limit = 2).takeIf { it.size == 2 }?.let { it[0] to it[1] }
+                }.toMap(),
+            )
+        } else null,
     )
 }

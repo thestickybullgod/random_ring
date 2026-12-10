@@ -74,6 +74,20 @@
     <string name="status_last_call">Last call end detected: %1$s</string>
     <string name="status_not_active">Your ringtone is currently something else. Tap Shuffle now to switch back to Random Ring.</string>
 
+    <!-- Stop and restore -->
+    <string name="restore_button">Stop and restore my ringtone</string>
+    <string name="restore_previous">Before Random Ring, your ringtone was \"%1$s\".</string>
+    <string name="restore_none_saved">Random Ring didn\'t save the ringtone you had before. Stopping lets you choose one.</string>
+    <string name="restore_confirm">Random Ring will stop changing your ringtone, turn off automatic shuffles and delete its clips, and set your ringtone back to \"%1$s\".</string>
+    <string name="restore_confirm_pick">Random Ring will stop changing your ringtone, turn off automatic shuffles and delete its clips. Then choose the ringtone you want.</string>
+    <string name="restore_confirm_yes">Stop and restore</string>
+    <string name="restore_confirm_no">Cancel</string>
+    <string name="restore_picker_title">Choose your ringtone</string>
+    <string name="restore_done">Random Ring has stopped and your ringtone is restored.</string>
+    <string name="restore_failed">Couldn\'t restore the ringtone. Pick one in your phone\'s sound settings.</string>
+    <string name="restore_silent">Silent</string>
+    <string name="restore_unknown">your previous ringtone</string>
+
     <!-- Errors -->
     <string name="error_no_song">Pick a song first.</string>
     <string name="error_no_settings_permission">Random Ring isn\'t allowed to change the ringtone. Grant \"Modify system settings\" access.</string>

@@ -39,6 +39,12 @@ object Shuffler {
         if (!setter.canWriteSettings()) return fail(app.getString(R.string.error_no_settings_permission))
         if (setter.needsLegacyStoragePermission()) return fail(app.getString(R.string.error_no_storage_permission))
 
+        // Remember the ringtone being replaced, so "Stop and restore" can put it back. A ringtone
+        // the user picked after Random Ring took over replaces the one saved earlier.
+        if (!setter.isDefaultRingtone(settings.activeClipUri) && !setter.isOwnClip(setter.currentDefaultRingtone())) {
+            store.savePreviousRingtone(setter.snapshot())
+        }
+
         val slot = settings.activeSlot.other()
         var clip: ClipGenerator.Clip? = null
         try {

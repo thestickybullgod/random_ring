@@ -16,6 +16,7 @@ import android.provider.MediaStore
 import android.provider.Settings
 import io.github.thestickybullgod.randomring.audio.ClipGenerator
 import io.github.thestickybullgod.randomring.data.Lines
+import io.github.thestickybullgod.randomring.data.RingtoneSnapshot
 import io.github.thestickybullgod.randomring.data.Slot
 import java.io.File
 import java.io.IOException
@@ -49,6 +50,53 @@ class RingtoneSetter(private val context: Context) {
     fun currentDefaultRingtone(): Uri? =
         runCatching { RingtoneManager.getActualDefaultRingtoneUri(context, RingtoneManager.TYPE_RINGTONE) }
             .getOrNull()
+
+    /** The ringtones selected right now, to put back later. */
+    fun snapshot(): RingtoneSnapshot = RingtoneSnapshot(
+        defaultUri = currentDefaultRingtone()?.toString(),
+        secondLine = SECOND_LINE_KEYS.mapNotNull { key ->
+            runCatching { Settings.System.getString(resolver, key) }.getOrNull()?.let { key to it }
+        }.toMap(),
+    )
+
+    /** True if [uri] is a clip this app made (it lives in Ringtones/RandomRing/). */
+    @Suppress("DEPRECATION")
+    fun isOwnClip(uri: Uri?): Boolean {
+        if (uri == null || uri.authority != MediaStore.AUTHORITY) return false
+        val column = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            MediaStore.MediaColumns.RELATIVE_PATH
+        } else {
+            MediaStore.MediaColumns.DATA
+        }
+        return runCatching {
+            resolver.query(uri, arrayOf(column), null, null, null)?.use { c ->
+                if (!c.moveToFirst()) return@use false
+                val path = c.getString(0).orEmpty()
+                path.contains("/$FOLDER/") || path.startsWith(RELATIVE_PATH)
+            } ?: false
+        }.getOrDefault(false)
+    }
+
+    /** Sets the default ringtone ([uri] null = silent). */
+    fun setDefault(uri: Uri?) {
+        if (!canWriteSettings()) throw MissingPermissionException("WRITE_SETTINGS not granted")
+        RingtoneManager.setActualDefaultRingtoneUri(context, RingtoneManager.TYPE_RINGTONE, uri)
+    }
+
+    /** Puts back the ringtones in [snapshot] and deletes this app's clips. */
+    fun restore(snapshot: RingtoneSnapshot) {
+        setDefault(snapshot.defaultUri?.let(Uri::parse))
+        for ((key, value) in snapshot.secondLine) {
+            runCatching {
+                if (Settings.System.getString(resolver, key) != value) Settings.System.putString(resolver, key, value)
+            }
+        }
+        deleteOtherClips(keep = null)
+    }
+
+    /** A display name for a ringtone URI, or null if it can't be read. */
+    fun titleOf(uri: Uri): String? =
+        runCatching { RingtoneManager.getRingtone(context, uri)?.getTitle(context) }.getOrNull()
 
     /** True if the phone's default ringtone is [clipUri] (compared by media id). */
     fun isDefaultRingtone(clipUri: Uri?): Boolean {

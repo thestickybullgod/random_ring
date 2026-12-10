@@ -10,6 +10,7 @@ import android.content.pm.PackageManager
 import android.media.AudioAttributes
 import android.media.MediaPlayer
 import android.net.Uri
+import androidx.core.net.toUri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.work.WorkManager
@@ -39,6 +40,8 @@ data class SystemStatus(
     val needsStoragePermission: Boolean = false,
     val ourRingtoneActive: Boolean = true,
     val lastCallEndMillis: Long = 0L,
+    /** Title of the ringtone "Stop and restore" would put back; null if none was saved. */
+    val previousTitle: String? = null,
 )
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
@@ -81,6 +84,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     ourRingtoneActive = s.activeClipUri == null || !s.lines.includesSim1 ||
                         setter.isDefaultRingtone(s.activeClipUri),
                     lastCallEndMillis = CallStateLog.lastCallEnd(app),
+                    previousTitle = s.previousRingtone?.let { prev ->
+                        prev.defaultUri?.let { setter.titleOf(it.toUri()) }
+                            ?: app.getString(if (prev.defaultUri == null) R.string.restore_silent else R.string.restore_unknown)
+                    },
                 )
             }
             _system.value = status
@@ -116,6 +123,68 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun setPeriodic(enabled: Boolean, minutes: Int) = viewModelScope.launch {
         store.setPeriodic(enabled, minutes)
         ShuffleScheduler.applyPeriodic(getApplication(), enabled, minutes)
+    }
+
+    private val _pickRingtone = MutableStateFlow(false)
+
+    /** True when the UI should open the system ringtone picker (no saved ringtone to restore). */
+    val pickRingtone: StateFlow<Boolean> = _pickRingtone.asStateFlow()
+
+    /**
+     * Stops Random Ring: turns off automatic and timer shuffles, then restores the ringtone it
+     * replaced. If none was saved, asks the UI to let the user pick one.
+     */
+    fun stopAndRestore() {
+        val app = getApplication<Application>()
+        stopPreview()
+        viewModelScope.launch {
+            val s = store.current()
+            val previous = s.previousRingtone
+            ShuffleScheduler.applyPeriodic(app, false, s.periodicMinutes)
+            WorkManager.getInstance(app).cancelUniqueWork(ShuffleScheduler.UNIQUE_ONE_TIME)
+            if (!setter.canWriteSettings()) {
+                store.setAutoShuffle(false)
+                store.setPeriodic(false, s.periodicMinutes)
+                _message.value = app.getString(R.string.error_no_settings_permission)
+                return@launch
+            }
+            if (previous == null) {
+                store.setAutoShuffle(false)
+                store.setPeriodic(false, s.periodicMinutes)
+                _pickRingtone.value = true
+                return@launch
+            }
+            val ok = withContext(Dispatchers.IO) { runCatching { setter.restore(previous) }.isSuccess }
+            if (ok) {
+                store.stopped()
+                _message.value = app.getString(R.string.restore_done)
+            } else {
+                _message.value = app.getString(R.string.restore_failed)
+            }
+            refreshSystemStatus()
+        }
+    }
+
+    /** Result of the system ringtone picker; [picked] false means the user cancelled. */
+    fun onRingtonePicked(picked: Boolean, uri: Uri?) {
+        _pickRingtone.value = false
+        if (!picked) return
+        val app = getApplication<Application>()
+        viewModelScope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                runCatching {
+                    setter.setDefault(uri)
+                    setter.deleteOtherClips(keep = uri?.takeIf { setter.isOwnClip(it) })
+                }.isSuccess
+            }
+            if (ok) {
+                store.stopped()
+                _message.value = app.getString(R.string.restore_done)
+            } else {
+                _message.value = app.getString(R.string.restore_failed)
+            }
+            refreshSystemStatus()
+        }
     }
 
     fun shuffleNow() = ShuffleScheduler.shuffleNow(getApplication(), ShuffleScheduler.TRIGGER_MANUAL)

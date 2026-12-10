@@ -19,6 +19,7 @@ Free and open source, with no ads, tracking, accounts or network access.
 - **Shuffle now** makes a new clip immediately; **Preview** plays the current one.
 - **New clip after calls**, on by default. Choose when: after **every incoming ring** (answered, missed or declined; the default), after **every call** (outgoing too), after **every Nth ring** (2, 3, 5 or 10), or after **missed calls only**.
 - Optional timer: **also shuffle every 15 min to 24 h**.
+- **Stop and restore my ringtone**: turns off automatic shuffles, deletes Random Ring's clips and puts back the ringtone you had before (remembered the first time Random Ring replaced it). If none was saved, you pick one from Android's ringtone list.
 - Choose the line: **SIM 1 (default)**, **SIM 2**, or **both** (see [Dual SIM](#dual-sim--esim)).
 - Status: permissions, when the last clip was made and which part of the song it uses (e.g. `1:42–2:12`), and when the last call end was detected.
 

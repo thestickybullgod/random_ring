@@ -5,6 +5,7 @@ package io.github.thestickybullgod.randomring.ui
 
 import android.Manifest
 import android.content.Intent
+import android.net.Uri
 import androidx.core.net.toUri
 import android.os.Build
 import android.provider.Settings as SystemSettings
@@ -21,6 +22,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import android.media.RingtoneManager
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -40,6 +43,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -82,6 +86,48 @@ fun MainScreen(vm: MainViewModel, onAbout: () -> Unit) {
     }
     val requestPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         vm.refreshSystemStatus()
+    }
+    val pickRingtone = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val uri = result.data?.let {
+            @Suppress("DEPRECATION")
+            it.getParcelableExtra<Uri>(RingtoneManager.EXTRA_RINGTONE_PICKED_URI)
+        }
+        vm.onRingtonePicked(picked = result.resultCode == android.app.Activity.RESULT_OK, uri = uri)
+    }
+    val pickRingtoneNow by vm.pickRingtone.collectAsStateWithLifecycle()
+    val pickerTitle = stringResource(R.string.restore_picker_title)
+    LaunchedEffect(pickRingtoneNow) {
+        if (pickRingtoneNow) {
+            pickRingtone.launch(
+                Intent(RingtoneManager.ACTION_RINGTONE_PICKER)
+                    .putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_RINGTONE)
+                    .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, true)
+                    .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, false)
+                    .putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, pickerTitle),
+            )
+        }
+    }
+    var confirmRestore by remember { mutableStateOf(false) }
+    if (confirmRestore) {
+        AlertDialog(
+            onDismissRequest = { confirmRestore = false },
+            title = { Text(stringResource(R.string.restore_button)) },
+            text = {
+                Text(
+                    system.previousTitle?.let { stringResource(R.string.restore_confirm, it) }
+                        ?: stringResource(R.string.restore_confirm_pick),
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmRestore = false
+                    vm.stopAndRestore()
+                }) { Text(stringResource(R.string.restore_confirm_yes)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmRestore = false }) { Text(stringResource(R.string.restore_confirm_no)) }
+            },
+        )
     }
 
     Scaffold(
@@ -294,6 +340,20 @@ fun MainScreen(vm: MainViewModel, onAbout: () -> Unit) {
                     Text(stringResource(R.string.status_not_active), color = MaterialTheme.colorScheme.tertiary)
                 }
                 s.lastError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            }
+
+            // ---- Stop ----
+            if (s.activeClipUri != null || s.autoShuffle || s.periodicEnabled) {
+                Section(null) {
+                    Text(
+                        system.previousTitle?.let { stringResource(R.string.restore_previous, it) }
+                            ?: stringResource(R.string.restore_none_saved),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    OutlinedButton(onClick = { confirmRestore = true }, enabled = !shuffling) {
+                        Text(stringResource(R.string.restore_button))
+                    }
+                }
             }
         }
     }
