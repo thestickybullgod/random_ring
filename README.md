@@ -143,6 +143,17 @@ Releases are signed APKs attached to a GitHub Release.
 
    **or** environment variables: `RANDOMRING_STORE_FILE`, `RANDOMRING_STORE_PASSWORD`, `RANDOMRING_KEY_ALIAS`, `RANDOMRING_KEY_PASSWORD`.
 
+   For Google Play, add a separate upload key; `-Pplay` builds are then signed with it, and Play re-signs them with the app signing key above:
+
+   ```properties
+   uploadStoreFile=C:/keys/random-ring-upload.jks
+   uploadStorePassword=...
+   uploadKeyAlias=upload
+   uploadKeyPassword=...
+   ```
+
+   (or `RANDOMRING_UPLOAD_STORE_FILE`, `RANDOMRING_UPLOAD_STORE_PASSWORD`, `RANDOMRING_UPLOAD_KEY_ALIAS`, `RANDOMRING_UPLOAD_KEY_PASSWORD`).
+
 3. Bump `versionCode` and `versionName` in `app/build.gradle.kts`, then build:
 
    ```sh

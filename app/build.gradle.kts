@@ -36,14 +36,21 @@ android {
         buildConfigField("boolean", "SHOW_DONATE", (!providers.gradleProperty("play").isPresent).toString())
     }
 
-    val storeFilePath = signingValue("storeFile", "RANDOMRING_STORE_FILE")
+    // APKs (GitHub, website) are signed with the app signing key. Play builds (`-Pplay`) are
+    // signed with the separate upload key when one is configured (uploadStoreFile & co.); Play
+    // then re-signs them with the same app signing key, so both kinds of install match.
+    val forPlay = providers.gradleProperty("play").isPresent
+    val prefix = if (forPlay && signingValue("uploadStoreFile", "RANDOMRING_UPLOAD_STORE_FILE") != null) "upload" else ""
+    fun key(name: String) = if (prefix.isEmpty()) name else prefix + name.replaceFirstChar { it.uppercase() }
+    fun env(name: String) = "RANDOMRING_" + (if (prefix.isEmpty()) "" else "UPLOAD_") + name
+    val storeFilePath = signingValue(key("storeFile"), env("STORE_FILE"))
     signingConfigs {
         if (storeFilePath != null) {
             create("release") {
                 storeFile = rootProject.file(storeFilePath)
-                storePassword = signingValue("storePassword", "RANDOMRING_STORE_PASSWORD")
-                keyAlias = signingValue("keyAlias", "RANDOMRING_KEY_ALIAS")
-                keyPassword = signingValue("keyPassword", "RANDOMRING_KEY_PASSWORD")
+                storePassword = signingValue(key("storePassword"), env("STORE_PASSWORD"))
+                keyAlias = signingValue(key("keyAlias"), env("KEY_ALIAS"))
+                keyPassword = signingValue(key("keyPassword"), env("KEY_PASSWORD"))
             }
         }
     }
