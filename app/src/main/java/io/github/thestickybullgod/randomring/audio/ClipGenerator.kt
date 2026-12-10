@@ -59,8 +59,21 @@ class ClipGenerator(private val context: Context) {
             val clipLengthUs = clipLengthMs * 1000
 
             val extractor = MediaExtractor()
+            var localCopy: File? = null
             try {
-                extractor.setDataSource(context, source, null)
+                // Cloud apps (OneDrive, Drive...) often serve a song as a stream the extractor
+                // can't seek in. Then work from a temporary copy of the whole file instead.
+                val source = try {
+                    extractor.setDataSource(context, source, null)
+                    source
+                } catch (e: IOException) {
+                    val copy = File(context.cacheDir, "song.tmp").also { localCopy = it }
+                    context.contentResolver.openInputStream(source)?.use { input ->
+                        copy.outputStream().use { input.copyTo(it) }
+                    } ?: throw e
+                    extractor.setDataSource(copy.path)
+                    Uri.fromFile(copy)
+                }
                 val track = (0 until extractor.trackCount).firstOrNull {
                     extractor.getTrackFormat(it).getString(MediaFormat.KEY_MIME)
                         ?.startsWith("audio/") == true
@@ -77,6 +90,7 @@ class ClipGenerator(private val context: Context) {
                 }
             } finally {
                 extractor.release()
+                localCopy?.delete()
             }
         }
 
