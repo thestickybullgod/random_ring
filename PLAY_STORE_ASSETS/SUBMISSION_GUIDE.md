@@ -1,163 +1,100 @@
-# Google Play Store Submission Guide
-## Random Ring v1.0.0
+# Google Play submission guide — Random Ring 1.0.0
 
-### Pre-Submission Checklist
+Everything to upload is in this folder. Check Play Console's own wording as you go: its forms change.
 
-#### Build & Release
-- [ ] Build release APK with `-Pplay` flag to hide donation link
-  ```bash
-  ./gradlew assembleRelease -Pplay
-  ```
-- [ ] Verify APK is signed with release keystore
-- [ ] Run `apksigner verify` to confirm signature
-- [ ] Save APK to safe location before uploading
+## 1. Build the App Bundle
 
-#### Store Listing Assets
+Play takes an **Android App Bundle (.aab)** for new apps, not an APK. `-Pplay` hides the donate link (Play doesn't allow donation links outside Google Play Billing).
 
-**Store Listings > Default:**
-
-1. **Short Description** (max 80 characters)
-   - File: `short_description.txt`
-   - Current: "Hear a different part of your song on every call"
-
-2. **Full Description** (max 4000 characters)
-   - File: `full_description.txt`
-   - Includes features, permissions, requirements, known quirks
-
-3. **Graphics - Required:**
-   - [ ] **App Icon** (512×512 PNG)
-     - File: `app_icon.svg` (convert to PNG)
-     - Background: #3F2A8C (purple)
-     - Design: Bell + ring + yellow dots
-     - Use safe zone radius for adaptive icon
-
-   - [ ] **Feature Graphic** (1024×500 PNG)
-     - File: `feature_graphic.svg` (convert to PNG)
-     - Shows icon on left, headline + description on right
-     - Used as banner on Play Store listing
-
-4. **Screenshots** (up to 8 images per device type)
-   - Format: 1080×1920 PNG (portrait, standard phones)
-   - Location: Store Listings > Default > Screenshots
-   - Required screens:
-     1. Main screen - "Choose song" button
-     2. Settings & permissions view
-     3. After song selected - with shuffle buttons
-     4. Status screen showing clip info
-     5. Advanced options (timer, shuffle frequency)
-   - Optional: more detailed feature screens
-
-   - Alternative device types (all optional for first submission):
-     - **Foldable**: 1440×1920
-     - **Tablet**: wider aspect ratios
-     - **Android XR**: specialized dimensions
-
-5. **Category & Content Rating**
-   - Category: Tools or Utilities
-   - Content Rating: Fill out questionnaire (should be "Everyone" - no adult content)
-   - Target audience: General
-
-#### Sensitive Content Declaration
-- [ ] No GDPR-sensitive personal data collection
-- [ ] No sensitive personal information processed
-- [ ] Privacy policy: https://www.planetarchives.org/privacy/ (create if needed)
-
-#### Release Details
-- [ ] Release name: "1.0.0 Release"
-- [ ] Release notes (max 500 chars):
-  ```
-  First stable release of Random Ring!
-  
-  - Pick one song or a whole list
-  - Automatic shuffling after calls
-  - Dual SIM / eSIM support
-  - Support for MP3, M4A, FLAC, OGG and more
-  - Free & open source (GPL-3.0)
-  ```
-
-#### Privacy & Security
-- [ ] Review privacy policy compliance
-- [ ] Verify no INTERNET permission needed (✓ App has none)
-- [ ] Confirm no tracking/analytics
-- [ ] Check permissions are justified
-
-#### Content Rating Questionnaire
-When submitting, fill out the questionnaire:
-- Violence: No
-- Profanity: No
-- Sexual content: No
-- Gambling: No
-- Alcohol/Tobacco: No
-- Drugs: No
-- Other mature content: No
-→ **Result: Everyone (All ages)**
-
-#### Publishing Steps
-
-1. **Create/Log into Google Play Console**
-   - https://play.google.com/console/
-
-2. **Create New App**
-   - App name: "Random Ring"
-   - Default language: English
-   - App type: Application
-   - Category: Tools
-
-3. **Fill in Store Listing**
-   - Upload icon (512×512)
-   - Upload feature graphic (1024×500)
-   - Add title, short description, full description
-   - Upload up to 8 screenshots
-   - Select category & rating
-
-4. **Content Rating**
-   - Complete questionnaire
-   - Publish rating
-
-5. **Pricing & Distribution**
-   - Countries: Available worldwide
-   - Pricing: Free
-
-6. **Release**
-   - Upload signed APK
-   - Add release notes
-   - Set rollout percentage (100% for immediate release)
-
-7. **Review & Submit**
-   - Google Play Team reviews app
-   - Typical review time: 1-24 hours
-   - You'll receive email notification
-
-#### After Approval
-- [ ] App will be live in Google Play Store
-- [ ] Update README with Play Store link
-- [ ] Update website with Play Store badge
-- [ ] Announce release (Discussions, social media, etc.)
-
----
-
-## File Locations
-- Short description: `PLAY_STORE_ASSETS/short_description.txt`
-- Full description: `PLAY_STORE_ASSETS/full_description.txt`
-- App icon (SVG): `PLAY_STORE_ASSETS/app_icon.svg`
-- Feature graphic (SVG): `PLAY_STORE_ASSETS/feature_graphic.svg`
-- Screenshots: `PLAY_STORE_ASSETS/screenshots/`
-
-## SVG to PNG Conversion
-To convert SVG files to PNG at the required resolutions:
-
-```bash
-# Using Inkscape (if installed):
-inkscape -w 512 -h 512 app_icon.svg -o app_icon_512x512.png
-inkscape -w 1024 -h 500 feature_graphic.svg -o feature_graphic_1024x500.png
-
-# Or using an online converter:
-# https://convertio.co/svg-png/ (temporary online tool)
+```sh
+./gradlew bundleRelease -Pplay
+# -> app/build/outputs/bundle/release/app-release.aab
 ```
 
-## Important Notes
-1. **Keystore Security**: Never commit `keystore.properties` or `.jks` file
-2. **Keep backup**: Store release keystore and passwords in a safe place
-3. **Version updates**: Increment `versionCode` and `versionName` before each release
-4. **F-Droid compatibility**: This app qualifies for F-Droid (all open-source deps)
-5. **Privacy policy**: Consider adding privacy policy page if Play Store requires it
+- `versionCode` must go up with every upload (Play rejects a reused one). 1.0.0 is versionCode 1.
+- Bundles, APKs and `.idsig` files are git-ignored; never commit them.
+
+### Signing: decide this before the first upload
+
+Play App Signing re-signs what users install. Pick one of these when Play Console asks:
+
+- **Use your own key (recommended here):** upload the existing `random-ring-release.jks` key through Play's encrypted export. Play installs and the GitHub/website APKs then share one signature, so users can switch between sources and keep updating.
+- **Let Google generate the key:** simpler, but Play installs and the GitHub APK will have different signatures. Users must uninstall to switch, and the README should say so.
+
+Either way, keep `random-ring-release.jks` and its password backed up. They never go in git.
+
+## 2. Closed test first (new personal accounts)
+
+Personal developer accounts created after November 2023 must run a **closed test with at least 12 testers, opted in for 14 days in a row**, before applying for production. This is where the GitHub Discussions call for beta testers fits: collect testers' Google account emails, add them to the closed-test list, and share the opt-in link.
+
+Organization accounts skip this step.
+
+## 3. Store listing (Grow → Store presence → Main store listing)
+
+| Field | Use |
+| --- | --- |
+| App name | Random Ring |
+| Short description (≤ 80) | `short_description.txt` |
+| Full description (≤ 4000) | `full_description.txt` |
+| App icon, 512×512 PNG | `app_icon_512x512.png` |
+| Feature graphic, 1024×500 PNG | `feature_graphic_1024x500.png` |
+| Phone screenshots, 1080×1920 | `screenshots/01.png` – `05.png`, in that order |
+
+- Category: **Personalization** (Music & Audio also fits).
+- Contact email: required, and shown publicly.
+- Website: <https://www.planetarchives.org/random-ring/>
+- Tablet, foldable and XR screenshots are optional; skip them for 1.0.0.
+
+## 4. App content (Policy → App content)
+
+- **Privacy policy:** <https://www.planetarchives.org/random-ring/privacy.html>
+- **Ads:** no ads.
+- **App access:** all features are available without an account or login.
+- **Content rating (IARC questionnaire):** category "Utility, productivity, communication or other". Answer no to violence, sexual content, profanity, drugs, gambling, user interaction, sharing location and digital purchases. Expect "Everyone" / PEGI 3.
+- **Target audience:** 13+ or 18+. Don't select under-13 age groups: that brings in the Families policy for no benefit.
+- **Data safety:** no data collected and none shared. The app has no INTERNET permission, so nothing leaves the phone. Song choices and settings stay on the device.
+- **Permissions** (no special declaration form is needed; say this if asked):
+  - `READ_PHONE_STATE`: notices when a call rings or ends, to make the next clip. Call details aren't read or stored.
+  - `WRITE_SETTINGS`: sets the clip as the ringtone.
+  - `RECEIVE_BOOT_COMPLETED`: restores the optional shuffle timer after a restart.
+  - `FOREGROUND_SERVICE` (from WorkManager): used for a few seconds on Android 8–11 while a clip is made.
+
+## 5. Release
+
+- Track: the closed test first; production once the 14 days are done.
+- Release name: `1.0.0`
+- Release notes (≤ 500 characters):
+
+  ```
+  First release of Random Ring.
+  • A new random clip of your songs as the ringtone after every call
+  • One song or a whole list, any part of it, even across the end
+  • Shuffle after every ring, every call, every Nth ring or missed calls only
+  • Dual SIM support
+  • MP3, M4A, FLAC, OGG and more
+  • Free and open source (GPL-3.0), no ads, no internet access
+  ```
+
+- Countries: all; price: free. A free app can never be made paid later.
+- Review of a new app often takes several days, sometimes a week or more.
+
+## 6. After approval
+
+- Add the Play link to `README.md` and to the website page (`D:\planetarchives\random-ring\index.html`, which says "Coming to Google Play").
+- Announce it in GitHub Discussions.
+
+## Editing the graphics
+
+The PNGs are rendered from `app_icon.svg` and `feature_graphic.svg` with headless Edge. Inkscape works too:
+
+```sh
+inkscape -w 512 -h 512 app_icon.svg -o app_icon_512x512.png
+inkscape -w 1024 -h 500 feature_graphic.svg -o feature_graphic_1024x500.png
+```
+
+Don't run `generate_graphics.py`: it overwrites the SVGs with the old design.
+
+## Also worth knowing
+
+- The app already qualifies for F-Droid (GPL, no proprietary dependencies, no network). F-Droid builds from source and signs with its own key unless reproducible builds are set up.
+- Before each release, bump `versionCode` and `versionName` in `app/build.gradle.kts`.
