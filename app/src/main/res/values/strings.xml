@@ -74,12 +74,14 @@
     <string name="sim2_method_title">How to change SIM 2:</string>
     <string name="sim2_method_file">Fixed file</string>
     <string name="sim2_method_setting">Phone setting</string>
-    <string name="sim2_file_note">One time only: open your phone\'s sound settings, choose the SIM 2 ringtone, and select \"Random Ring (SIM 2)\". Random Ring then changes what that file plays.</string>
+    <string name="sim2_file_note">One time only: tap \"Set as SIM 2 ringtone\", then select \"Random Ring (SIM 2)\" under the SIM 2 ringtone. Android doesn\'t let apps make this choice for you. After that, Random Ring changes what that file plays.</string>
     <string name="sim2_file_waiting">The SIM 2 file is made with the first SIM 2 clip.</string>
     <string name="sim2_file_ready">\"Random Ring (SIM 2)\" is ready to select.</string>
     <string name="sim2_file_selected">SIM 2 is using \"Random Ring (SIM 2)\".</string>
     <string name="sim2_file_not_selected">SIM 2 isn\'t using \"Random Ring (SIM 2)\" yet. Select it in your sound settings.</string>
     <string name="sim2_open_sound">Open sound settings</string>
+    <string name="sim2_set_button">Set as SIM 2 ringtone</string>
+    <string name="sim2_pick_hint">Tap the SIM 2 ringtone, then select \"Random Ring (SIM 2)\".</string>
     <string name="sim2_setting_note">Writes your phone maker\'s SIM 2 ringtone setting. This works on some Samsung, Xiaomi and Oppo phones; most others refuse it.</string>
     <string name="separate_list">Separate song list for SIM 2</string>
     <string name="status_sim1_clip">SIM 1 clip: %1$s · %2$s–%3$s</string>
@@ -126,6 +128,8 @@
     <string name="error_all_songs">Couldn\'t make a clip. Tried: %1$s.</string>
     <string name="error_skipped">Skipped: %1$s.</string>
     <string name="reason_unsupported">format %1$s isn\'t supported</string>
+    <string name="reason_cloud">can\'t process files from %1$s. Download the song to your phone, then add it from there</string>
+    <string name="reason_cloud_app">a cloud app</string>
     <string name="reason_unreadable">can\'t be read anymore; remove it and add it again</string>
     <string name="error_generic">Couldn\'t make a clip: %1$s</string>
     <string name="error_preview">Couldn\'t play the clip.</string>

@@ -8,6 +8,8 @@ import android.content.Intent
 import android.net.Uri
 import androidx.core.net.toUri
 import android.os.Build
+import android.os.Bundle
+import android.widget.Toast
 import android.provider.Settings as SystemSettings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -370,9 +372,29 @@ fun MainScreen(vm: MainViewModel, onAbout: () -> Unit) {
                                 MaterialTheme.colorScheme.onSurface
                             },
                         )
-                        OutlinedButton(onClick = {
-                            context.startActivity(Intent(SystemSettings.ACTION_SOUND_SETTINGS))
-                        }) { Text(stringResource(R.string.sim2_open_sound)) }
+                        // Android lets no app write the SIM 2 ringtone setting, so this opens the
+                        // phone's own SIM 2 ringtone entry, highlighted, for a one-time pick.
+                        val selected = system.sim2FileSelected == true
+                        val openSim2Setting = {
+                            // "ringtone_2" is the SIM 2 entry's key on Motorola, Samsung and
+                            // MediaTek phones; other phones just open their sound settings.
+                            val key = "ringtone_2"
+                            context.startActivity(
+                                Intent(SystemSettings.ACTION_SOUND_SETTINGS)
+                                    .putExtra(":settings:fragment_args_key", key)
+                                    .putExtra(":settings:show_fragment_args", Bundle().apply {
+                                        putString(":settings:fragment_args_key", key)
+                                    }),
+                            )
+                            Toast.makeText(context, R.string.sim2_pick_hint, Toast.LENGTH_LONG).show()
+                        }
+                        if (selected) {
+                            OutlinedButton(onClick = openSim2Setting) { Text(stringResource(R.string.sim2_open_sound)) }
+                        } else {
+                            Button(onClick = openSim2Setting, enabled = s.sim2FileUri != null) {
+                                Text(stringResource(R.string.sim2_set_button))
+                            }
+                        }
                     } else {
                         Text(stringResource(R.string.sim2_setting_note), style = MaterialTheme.typography.bodySmall)
                     }

@@ -170,7 +170,7 @@ object Shuffler {
                 throw e
             } catch (e: Exception) {
                 Log.w(TAG, "Can't use ${track.title}", e)
-                skipped += track to reason(app, e)
+                skipped += track to (cloudReason(app, track.uri) ?: reason(app, e))
             }
         }
         throw ClipFailure(
@@ -188,6 +188,27 @@ object Shuffler {
         // A moved or deleted file, or read access that Android took back.
         is FileNotFoundException, is SecurityException -> app.getString(R.string.reason_unreadable)
         else -> e.message ?: e.javaClass.simpleName
+    }
+
+    /** Providers that serve files stored on the phone itself. */
+    private val LOCAL_AUTHORITIES = setOf(
+        "media",
+        "com.android.externalstorage.documents",
+        "com.android.providers.downloads.documents",
+        "com.android.providers.media.documents",
+    )
+
+    /**
+     * For a song from a cloud app (OneDrive, Drive, Dropbox...), a reason that names the app and
+     * says what to do; null for a song stored on the phone.
+     */
+    private fun cloudReason(app: Context, uri: Uri): String? {
+        if (uri.scheme != "content" || uri.authority in LOCAL_AUTHORITIES) return null
+        val pm = app.packageManager
+        val name = runCatching {
+            pm.resolveContentProvider(uri.authority!!, 0)?.applicationInfo?.loadLabel(pm)?.toString()
+        }.getOrNull() ?: app.getString(R.string.reason_cloud_app)
+        return app.getString(R.string.reason_cloud, name)
     }
 
     private fun describe(skipped: List<Pair<Track, String>>) =
