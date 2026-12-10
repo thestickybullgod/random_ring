@@ -265,10 +265,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val uri = (if (line == Line.SIM1) s.activeClipUri else s.sim2ClipUri) ?: return
         try {
             player = MediaPlayer().apply {
+                // Played as a ringtone: the ring volume and the same speakers a call uses, so a
+                // preview doesn't vanish into a Bluetooth device that only takes media audio.
                 setAudioAttributes(
                     AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_MEDIA)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                        .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                         .build(),
                 )
                 setDataSource(app, uri)

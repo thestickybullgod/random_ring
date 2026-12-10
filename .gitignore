@@ -31,5 +31,6 @@ __pycache__/
 Thumbs.db
 desktop.ini
 
-# Local working notes.
-HANDOFF-copilot.md
+# Local working notes and GitHub Discussions drafts (posted via web).
+HANDOFF-*.md
+DISCUSSIONS/

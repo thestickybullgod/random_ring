@@ -50,6 +50,10 @@ The song itself is opened through the system file picker, so the app needs no st
 
 - Android 8.0 (API 26) or newer.
 
+## Google Play and APK installs
+
+Google Play signs its copy with a different key than the APKs on GitHub and planetarchives.org. Android won't update one with the other: to switch between Play and an APK, uninstall first (your song list and settings are reset).
+
 ## Building
 
 You need:
@@ -99,6 +103,7 @@ If the call isn't detected, turn on **Also shuffle on a timer**, and exempt Rand
 - **Xiaomi, Huawei, Oppo, OnePlus, Vivo** (and other aggressive battery savers) may stop the call broadcast or delay background work. Allow autostart and set battery usage to unrestricted.
 - **You changed the ringtone yourself?** Status says so. Tap **Shuffle now** to switch back to Random Ring.
 - **Reinstalling** the app loses ownership of the clips it made before, so Android won't let the new install delete them. Remove leftover files from `Ringtones/RandomRing/` with a file manager.
+- **Bluetooth headphones or speakers**: Preview plays like a ringtone, so it follows the ring volume and also plays on the phone speaker. Headphones connected to both the phone and a PC may miss phone audio while the PC is using them.
 - **Moved or deleted the song?** Status shows "Can't read the song anymore". Pick it again.
 - **Songs from cloud apps** (OneDrive, Google Drive, Dropbox...) are copied in full on every shuffle, which needs the cloud app and a connection. If one can't be read, Status names the app; download the song to your phone and add it from there.
 - **"Vibrate first, then ring gradually"** (also called "Ring gradually", under Sound & vibration → Vibration & haptics) keeps the ring silent for about 6 seconds and then raises the volume slowly. A call that rings for 10 seconds is barely audible with any ringtone, so turn it off to hear your clips from the first second.
