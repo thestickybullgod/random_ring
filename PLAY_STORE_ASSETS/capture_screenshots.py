@@ -10,7 +10,7 @@ import time
 import shutil
 from pathlib import Path
 
-ADB = "C:/Users/dusti/AppData/Local/Android/Sdk/platform-tools/adb.exe"
+ADB = os.path.join(os.environ.get("LOCALAPPDATA", ""), "Android", "Sdk", "platform-tools", "adb.exe")
 OUTPUT_DIR = Path("D:/dev/random-ring/PLAY_STORE_ASSETS/screenshots")
 DEVICE_PACKAGE = "io.github.thestickybullgod.randomring"
 DEVICE_ACTIVITY = f"{DEVICE_PACKAGE}/.MainActivity"

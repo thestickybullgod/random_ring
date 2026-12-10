@@ -3,7 +3,7 @@
 
 set -e
 
-ANDROID_SDK="C:/Users/dusti/AppData/Local/Android/Sdk"
+ANDROID_SDK="${ANDROID_SDK:-$LOCALAPPDATA/Android/Sdk}"
 ADB="$ANDROID_SDK/platform-tools/adb.exe"
 EMULATOR="$ANDROID_SDK/emulator/emulator.exe"
 OUTPUT_DIR="D:/dev/random-ring/PLAY_STORE_ASSETS/screenshots"

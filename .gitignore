@@ -14,3 +14,22 @@ captures/
 keystore.properties
 *.jks
 *.keystore
+
+# Build outputs copied around by hand (releases go to GitHub Releases).
+*.apk
+*.aab
+*.idsig
+.cxx/
+.externalNativeBuild/
+*.hprof
+
+# Editors, tools and OS clutter.
+.vscode/
+__pycache__/
+*.pyc
+*.log
+Thumbs.db
+desktop.ini
+
+# Local working notes.
+HANDOFF-copilot.md

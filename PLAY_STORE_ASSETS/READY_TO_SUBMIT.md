@@ -37,7 +37,7 @@ Output: `app/build/outputs/apk/release/app-release.apk`
 ### 2. Verify Release APK Signature
 ```bash
 # Using Android SDK's apksigner (optional verification)
-C:\Users\dusti\AppData\Local\Android\Sdk\build-tools\37.0.0\apksigner verify --print-certs app/build/outputs/apk/release/app-release.apk
+%LOCALAPPDATA%\Android\Sdk\build-tools\37.0.0\apksigner verify --print-certs app/build/outputs/apk/release/app-release.apk
 ```
 
 ### 3. Go to Google Play Console
