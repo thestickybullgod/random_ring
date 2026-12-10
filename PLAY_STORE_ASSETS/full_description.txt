@@ -1,0 +1,52 @@
+Android plays ringtones from the beginning every time. Random Ring changes that—after each call, it cuts a new random clip from your song and sets it as the ringtone, so the next call plays a different part.
+
+🎵 YOUR MUSIC, YOUR WAY
+• Pick one song or a whole list (up to 100) from your phone
+• Supports MP3, M4A/AAC, FLAC, OGG, Opus, WAV, and more
+• Choose clip length: 10–60 seconds
+• "Shorter clips for short songs" keeps variety even on 2-minute tracks
+
+🎯 TOTAL CONTROL
+• Shuffle after every call (answered, missed or declined)
+• Or only on missed calls, every Nth ring, or outgoing calls too
+• Optional timer: shuffle every 15 min to 24 h
+• Instant "Shuffle now" and "Preview" buttons
+
+📞 DUAL SIM / eSIM
+• Set SIM 1, SIM 2, or both independently
+• SIM 2 uses a fixed file method that works across all phones
+• Different song lists for each line
+• Calls only shuffle their own line
+
+🔐 PRIVATE & FREE
+• No ads, tracking, or accounts
+• No internet permission—never connects online
+• Free software, licensed under GPL-3.0-or-later
+• Open source: github.com/thestickybullgod/random-ring
+
+⚙️ TECHNICAL HIGHLIGHTS
+• MP3 clips: frame-perfect, no re-encoding
+• M4A/AAC: re-muxed to new .m4a files
+• Other formats: decoded and re-encoded to AAC (192 kbps)
+• All clips saved to Ringtones/RandomRing/ via MediaStore
+• Works with cloud songs (OneDrive, Drive, Dropbox) with fallback copy
+
+⏹️ RESTORE ANYTIME
+• "Stop and restore my ringtone" deletes clips and puts back your original
+• Remembers your ringtone before Random Ring took over
+
+REQUIREMENTS
+• Android 8.0 (API 26) or newer
+
+KNOWN QUIRKS
+• Some battery savers may delay the after-call trigger—turn on the timer as backup
+• Samsung caches ringtones; we write each clip as a new entry to work around this
+• "Ring gradually" mutes calls for 6 seconds—turn it off to hear your clips from the start
+• Moving or deleting your song? Pick it again from the new location
+• Cloud songs need their app and a connection; download to phone for reliability
+
+PERMISSIONS
+• Modify system settings: to set each clip as ringtone
+• Phone state: only to notice when calls end (never reads numbers)
+• Boot completed: to restart the timer after reboot
+• Storage (Android 8–9 only): required by those OS versions for ringtones

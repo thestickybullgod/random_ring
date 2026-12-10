@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+  <!-- Background (adaptive icon safe zone: 54dp radius = 274px at 512px canvas) -->
+  <circle cx="256" cy="256" r="256" fill="#3F2A8C"/>
+
+  <!-- Safe zone indicator (for reference, invisible) -->
+  <!-- <circle cx="256" cy="256" r="137" stroke="red" stroke-width="2" fill="none" opacity="0.5"/> -->
+
+  <!-- Ring (outer circle, stroke) -->
+  <circle cx="256" cy="256" r="148" fill="none" stroke="#FFFFFF" stroke-width="20"/>
+
+  <!-- Bell body (simplified) -->
+  <g id="bell">
+    <!-- Bell chamber -->
+    <path d="M 220 180 L 220 220 Q 220 240 240 240 L 272 240 Q 292 240 292 220 L 292 180 Q 292 160 270 160 Q 256 155 242 160 Q 220 160 220 180"
+          fill="#FFFFFF" stroke="none"/>
+    <!-- Bell base/mouth -->
+    <path d="M 215 240 L 220 240 L 220 260 Q 220 275 235 275 L 277 275 Q 292 275 292 260 L 292 240 L 297 240"
+          fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>
+  </g>
+
+  <!-- Clapper (hammer) -->
+  <ellipse cx="256" cy="295" rx="20" ry="25" fill="#FFFFFF"/>
+
+  <!-- Dice dots (yellow) - random pattern -->
+  <circle cx="330" cy="180" r="12" fill="#FFD54F"/>
+  <circle cx="360" cy="210" r="12" fill="#FFD54F"/>
+  <circle cx="345" cy="245" r="8" fill="#FFD54F" opacity="0.7"/>
+
+  <!-- Subtle glow effect -->
+  <defs>
+    <filter id="glow">
+      <feGaussianBlur stdDeviation="2" result="coloredBlur"/>
+      <feMerge>
+        <feMergeNode in="coloredBlur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  <circle cx="256" cy="256" r="150" fill="none" stroke="#FFFFFF" stroke-width="1" opacity="0.3" filter="url(#glow)"/>
+</svg>
