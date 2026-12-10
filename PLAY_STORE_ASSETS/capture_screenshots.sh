@@ -50,7 +50,7 @@ sleep 3
 
 # Launch the app
 echo "🎯 Launching Random Ring..."
-"$ADB" shell am start -n "com.planetarchives.randomring/io.github.thestickybullgod.randomring.MainActivity" || true
+"$ADB" shell am start -n "com.planetarchives.random_ring/io.github.thestickybullgod.randomring.MainActivity" || true
 sleep 3
 
 # Take screenshots

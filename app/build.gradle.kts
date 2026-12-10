@@ -25,7 +25,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.planetarchives.randomring"
+        applicationId = "com.planetarchives.random_ring"
         minSdk = 26
         targetSdk = 37
         versionCode = 3
