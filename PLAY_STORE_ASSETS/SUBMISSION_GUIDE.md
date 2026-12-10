@@ -11,7 +11,7 @@ Play takes an **Android App Bundle (.aab)** for new apps, not an APK. `-Pplay` h
 # -> app/build/outputs/bundle/release/app-release.aab
 ```
 
-- `versionCode` must go up with every upload (Play rejects a reused one). 1.0.0 is versionCode 1.
+- `versionCode` must go up with every upload (Play rejects a reused one). 1.0.1 is versionCode 2 (1.0.0 was GitHub-only, under the old ID).
 - Bundles, APKs and `.idsig` files are git-ignored; never commit them.
 
 ### Signing: decide this before the first upload

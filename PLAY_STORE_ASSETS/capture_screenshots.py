@@ -12,8 +12,8 @@ from pathlib import Path
 
 ADB = os.path.join(os.environ.get("LOCALAPPDATA", ""), "Android", "Sdk", "platform-tools", "adb.exe")
 OUTPUT_DIR = Path("D:/dev/random-ring/PLAY_STORE_ASSETS/screenshots")
-DEVICE_PACKAGE = "io.github.thestickybullgod.randomring"
-DEVICE_ACTIVITY = f"{DEVICE_PACKAGE}/.MainActivity"
+DEVICE_PACKAGE = "com.planetarchives.randomring"
+DEVICE_ACTIVITY = f"{DEVICE_PACKAGE}/io.github.thestickybullgod.randomring.MainActivity"
 
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 

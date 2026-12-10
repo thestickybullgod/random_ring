@@ -25,11 +25,11 @@ android {
     }
 
     defaultConfig {
-        applicationId = "io.github.thestickybullgod.randomring"
+        applicationId = "com.planetarchives.randomring"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.0.1"
 
         // Google Play doesn't allow linking to outside donation pages; build for Play with
         // `-Pplay` to leave the Donate button out. All other builds show it.
