@@ -22,7 +22,7 @@ Android plays ringtones from the beginning every time. Random Ring changes that�
 • No ads, tracking, or accounts
 • No internet permission—never connects online
 • Free software, licensed under GPL-3.0-or-later
-• Open source: github.com/thestickybullgod/random-ring
+• Open source: github.com/thestickybullgod/random_ring
 
 ⚙️ TECHNICAL HIGHLIGHTS
 • MP3 clips: frame-perfect, no re-encoding
