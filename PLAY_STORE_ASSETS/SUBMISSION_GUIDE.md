@@ -11,6 +11,10 @@ Play takes an **Android App Bundle (.aab)** for new apps, not an APK. `-Pplay` h
 # -> app/build/outputs/bundle/release/app-release.aab
 ```
 
+Run it on its own: an APK built in the same command would also get `-Pplay` (upload key, no Donate button).
+
+Keys: the app signing key is `random-ring-release.jks` (SHA-256 `F4:9D:87…A8:A3`), the same key that signs the GitHub/website APKs. The upload key is `random-ring-upload.jks` (`B4:9B:94…92:DA`, valid on Play from December 12, 2026). Both are configured in `keystore.properties`; never commit either.
+
 - `versionCode` must go up with every upload (Play rejects a reused one). 1.0.2 is versionCode 3. The app ID is com.planetarchives.random_ring; earlier IDs (io.github.thestickybullgod.randomring, com.planetarchives.randomring) are retired.
 - Bundles, APKs and `.idsig` files are git-ignored; never commit them.
 

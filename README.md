@@ -154,6 +154,13 @@ Releases are signed APKs attached to a GitHub Release.
 
    (or `RANDOMRING_UPLOAD_STORE_FILE`, `RANDOMRING_UPLOAD_STORE_PASSWORD`, `RANDOMRING_UPLOAD_KEY_ALIAS`, `RANDOMRING_UPLOAD_KEY_PASSWORD`).
 
+   Build the APK and the Play bundle with separate commands: `-Pplay` applies to everything in its command, so an APK built alongside the bundle would get the upload key and no Donate button.
+
+   ```sh
+   ./gradlew assembleRelease          # APK for GitHub and the website (app signing key)
+   ./gradlew bundleRelease -Pplay     # AAB for Google Play (upload key)
+   ```
+
 3. Bump `versionCode` and `versionName` in `app/build.gradle.kts`, then build:
 
    ```sh
