@@ -1,82 +1,42 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Feature graphic for Google Play Store (1024x500) -->
-<svg viewBox="0 0 1024 500" xmlns="http://www.w3.org/2000/svg">
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Play Store feature graphic, 1024x500. No calls to action or store badges (Play policy). -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="500" viewBox="0 0 1024 500">
   <defs>
-    <linearGradient id="bgGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" style="stop-color:#3F2A8C;stop-opacity:1" />
-      <stop offset="100%" style="stop-color:#2D1B5E;stop-opacity:1" />
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#5236B8"/><stop offset="0.55" stop-color="#3F2A8C"/><stop offset="1" stop-color="#24165A"/>
     </linearGradient>
-    <filter id="glow">
-      <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
-      <feMerge>
-        <feMergeNode in="coloredBlur"/>
-        <feMergeNode in="SourceGraphic"/>
-      </feMerge>
+    <radialGradient id="sheen" cx="0.3" cy="0.15" r="0.8">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.14"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="fhalo" cx="250" cy="250" r="187.5" gradientUnits="userSpaceOnUse">
+      <stop offset="0.55" stop-color="#8C7BFF" stop-opacity="0.22"/><stop offset="1" stop-color="#8C7BFF" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="fclip" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFE27A"/><stop offset="1" stop-color="#FFB300"/>
+    </linearGradient>
+    <linearGradient id="fbell" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E4DEFA"/>
+    </linearGradient>
+    <filter id="fshadow" x="-30%" y="-30%" width="160%" height="170%">
+      <feDropShadow dx="0" dy="0.8" stdDeviation="1.2" flood-color="#120A33" flood-opacity="0.45"/>
     </filter>
   </defs>
-
-  <!-- Background -->
-  <rect width="1024" height="500" fill="url(#bgGradient)"/>
-
-  <!-- Left side: Large icon (centered at 180,250) -->
-  <g id="left-icon">
-    <!-- Outer glow -->
-    <circle cx="180" cy="250" r="155" fill="none" stroke="#FFFFFF" stroke-width="2" opacity="0.2" filter="url(#glow)"/>
-
-    <!-- Ring -->
-    <circle cx="180" cy="250" r="130" fill="none" stroke="#FFFFFF" stroke-width="18"/>
-
-    <!-- Bell body -->
-    <path d="M 150 200 L 150 230 Q 150 245 165 245 L 195 245 Q 210 245 210 230 L 210 200 Q 210 185 192 185 Q 180 182 168 185 Q 150 185 150 200"
-          fill="#FFFFFF" stroke="none"/>
-    <!-- Bell base -->
-    <path d="M 148 245 L 212 245 L 212 260 Q 212 273 198 273 L 162 273 Q 148 273 148 260 Z"
-          fill="#FFFFFF"/>
-
-    <!-- Clapper -->
-    <ellipse cx="180" cy="295" rx="18" ry="22" fill="#FFFFFF"/>
-
-    <!-- Dice dots (yellow) -->
-    <circle cx="245" cy="185" r="11" fill="#FFD54F"/>
-    <circle cx="270" cy="210" r="11" fill="#FFD54F"/>
-    <circle cx="260" cy="250" r="8" fill="#FFD54F" opacity="0.6"/>
+  <rect width="1024" height="500" fill="url(#bg)"/>
+  <rect width="1024" height="500" fill="url(#sheen)"/>
+  <circle cx="250" cy="250" r="182.0" fill="url(#fhalo)"/>
+  <circle cx="250" cy="250" r="150" fill="none" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="20"/>
+  <path d="M306.2,110.9 A150,150 0 0 1 398.5,270.9" fill="none" stroke="url(#fclip)" stroke-width="20" stroke-linecap="round"/>
+  <circle cx="398.5" cy="270.9" r="19.0" fill="#FFFFFF"/>
+  <g transform="translate(250 257.5) scale(5.0) translate(-54 -54)" filter="url(#fshadow)">
+    <path d="M54,37c-7.2,0 -12,5.6 -12,13v9l-4,5v2h32v-2l-4,-5v-9c0,-7.4 -4.8,-13 -12,-13z" fill="url(#fbell)"/>
+    <path d="M49.5,69a4.5,4.5 0,0 0,9 0z" fill="url(#fbell)"/>
   </g>
-
-  <!-- Right side: Text and description -->
-  <g id="right-text">
-    <!-- Main headline -->
-    <text x="380" y="120" font-family="Arial, sans-serif" font-size="72" font-weight="bold" fill="#FFFFFF" letter-spacing="2">
-      Random Ring
-    </text>
-
-    <!-- Tagline -->
-    <text x="380" y="180" font-family="Arial, sans-serif" font-size="48" fill="#FFD54F" font-weight="300">
-      Every call, a new part
-    </text>
-
-    <!-- Description -->
-    <text x="380" y="240" font-family="Arial, sans-serif" font-size="28" fill="#E0E0E0">
-      Your song, random clips
-    </text>
-
-    <!-- Features (compact) -->
-    <text x="380" y="310" font-family="Arial, sans-serif" font-size="20" fill="#B0B0B0">
-      • Pick one song or a list
-    </text>
-    <text x="380" y="345" font-family="Arial, sans-serif" font-size="20" fill="#B0B0B0">
-      • Shuffle after every call
-    </text>
-    <text x="380" y="380" font-family="Arial, sans-serif" font-size="20" fill="#B0B0B0">
-      • Free & open source, no ads
-    </text>
-
-    <!-- CTA -->
-    <text x="380" y="460" font-family="Arial, sans-serif" font-size="20" fill="#FFD54F" font-weight="bold">
-      Available on Google Play
-    </text>
+  <g font-family="Segoe UI, Roboto, Arial, sans-serif">
+    <text x="472" y="196" font-size="78" font-weight="700" fill="#FFFFFF" letter-spacing="0.5">Random Ring</text>
+    <text x="474" y="246" font-size="29" fill="#DCD5FA">A new part of your song on every call</text>
   </g>
-
-  <!-- Decorative accent bars -->
-  <line x1="0" y1="140" x2="320" y2="140" stroke="#FFD54F" stroke-width="3" opacity="0.3"/>
-  <line x1="0" y1="145" x2="320" y2="145" stroke="#FFD54F" stroke-width="1" opacity="0.1"/>
+  <rect x="709.0" y="308" width="130.4" height="88" rx="14" fill="#FFD54F" fill-opacity="0.10" stroke="#FFD54F" stroke-opacity="0.55" stroke-width="2"/>
+  <rect x="476.0" y="342.1" width="4.4" height="19.7" rx="2.2" fill="#FFFFFF" fill-opacity="0.28"/><rect x="484.0" y="341.5" width="4.4" height="21.0" rx="2.2" fill="#FFFFFF" fill-opacity="0.28"/><rect x="492.0" y="326.8" width="4.4" height="50.4" rx="2.2" fill="#FFFFFF" fill-opacity="0.28"/><rect x="500.0" y="329.7" width="4.4" height="44.5" rx="2.2" fill="#FFFFFF" fill-opacity="0.28"/><rect x="508.0" y="322.8" width="4.4" height="58.3" rx="2.2" fill="#FFFFFF" fill-opacity="0.28"/><rect x="516.0" y="331.2" width="4.4" height="41.6" rx="2.2" fill="#FFFFFF" fill-opacity="0.28"/><rect x="524.0" y="343.0" width="4.4" height="18.0" rx="2.2" fill="#FFFFFF" fill-opacity="0.28"/><rect x="532.0" y="339.4" width="4.4" height="25.2" rx="2.2" fill="#FFFFFF" fill-opacity="0.28"/><rect x="540.0" y="343.1" width="4.4" height="17.8" rx="2.2" fill="#FFFFFF" fill-opacity="0.28"/><rect x="548.0" y="329.9" width="4.4" height="44.1" rx="2.2" fill="#FFFFFF" fill-opacity="0.28"/><rect x="556.0" y="329.7" width="4.4" height="44.6" rx="2.2" fill="#FFFFFF" fill-opacity="0.28"/><rect x="564.0" y="329.6" width="4.4" height="44.8" rx="2.2" fill="#FFFFFF" fill-opacity="0.28"/><rect x="572.0" y="330.5" width="4.4" height="43.0" rx="2.2" fill="#FFFFFF" fill-opacity="0.28"/><rect x="580.0" y="331.6" width="4.4" height="40.8" rx="2.2" fill="#FFFFFF" fill-opacity="0.28"/><rect x="588.0" y="345.1" width="4.4" height="13.7" rx="2.2" fill="#FFFFFF" fill-opacity="0.28"/><rect x="596.0" y="340.2" width="4.4" height="23.6" rx="2.2" fill="#FFFFFF" fill-opacity="0.28"/><rect x="604.0" y="326.9" width="4.4" height="50.2" rx="2.2" fill="#FFFFFF" fill-opacity="0.28"/><rect x="612.0" y="316.5" width="4.4" height="71.0" rx="2.2" fill="#FFFFFF" fill-opacity="0.28"/><rect x="620.0" y="322.4" width="4.4" height="59.3" rx="2.2" fill="#FFFFFF" fill-opacity="0.28"/><rect x="628.0" y="331.0" width="4.4" height="41.9" rx="2.2" fill="#FFFFFF" fill-opacity="0.28"/><rect x="636.0" y="329.5" width="4.4" height="45.1" rx="2.2" fill="#FFFFFF" fill-opacity="0.28"/><rect x="644.0" y="346.3" width="4.4" height="11.4" rx="2.2" fill="#FFFFFF" fill-opacity="0.28"/><rect x="652.0" y="330.6" width="4.4" height="42.9" rx="2.2" fill="#FFFFFF" fill-opacity="0.28"/><rect x="660.0" y="331.8" width="4.4" height="40.4" rx="2.2" fill="#FFFFFF" fill-opacity="0.28"/><rect x="668.0" y="328.5" width="4.4" height="47.0" rx="2.2" fill="#FFFFFF" fill-opacity="0.28"/><rect x="676.0" y="329.3" width="4.4" height="45.4" rx="2.2" fill="#FFFFFF" fill-opacity="0.28"/><rect x="684.0" y="332.5" width="4.4" height="39.0" rx="2.2" fill="#FFFFFF" fill-opacity="0.28"/><rect x="692.0" y="332.0" width="4.4" height="40.0" rx="2.2" fill="#FFFFFF" fill-opacity="0.28"/><rect x="700.0" y="344.3" width="4.4" height="15.5" rx="2.2" fill="#FFFFFF" fill-opacity="0.28"/><rect x="708.0" y="334.6" width="4.4" height="34.8" rx="2.2" fill="#FFFFFF" fill-opacity="0.28"/><rect x="716.0" y="326.4" width="4.4" height="51.1" rx="2.2" fill="url(#fclip)" fill-opacity="1"/><rect x="724.0" y="325.0" width="4.4" height="54.0" rx="2.2" fill="url(#fclip)" fill-opacity="1"/><rect x="732.0" y="322.9" width="4.4" height="58.1" rx="2.2" fill="url(#fclip)" fill-opacity="1"/><rect x="740.0" y="336.3" width="4.4" height="31.3" rx="2.2" fill="url(#fclip)" fill-opacity="1"/><rect x="748.0" y="343.4" width="4.4" height="17.1" rx="2.2" fill="url(#fclip)" fill-opacity="1"/><rect x="756.0" y="343.9" width="4.4" height="16.2" rx="2.2" fill="url(#fclip)" fill-opacity="1"/><rect x="764.0" y="333.0" width="4.4" height="38.0" rx="2.2" fill="url(#fclip)" fill-opacity="1"/><rect x="772.0" y="329.5" width="4.4" height="45.1" rx="2.2" fill="url(#fclip)" fill-opacity="1"/><rect x="780.0" y="325.8" width="4.4" height="52.3" rx="2.2" fill="url(#fclip)" fill-opacity="1"/><rect x="788.0" y="322.4" width="4.4" height="59.1" rx="2.2" fill="url(#fclip)" fill-opacity="1"/><rect x="796.0" y="330.6" width="4.4" height="42.8" rx="2.2" fill="url(#fclip)" fill-opacity="1"/><rect x="804.0" y="339.9" width="4.4" height="24.1" rx="2.2" fill="url(#fclip)" fill-opacity="1"/><rect x="812.0" y="335.0" width="4.4" height="33.9" rx="2.2" fill="url(#fclip)" fill-opacity="1"/><rect x="820.0" y="332.6" width="4.4" height="38.8" rx="2.2" fill="url(#fclip)" fill-opacity="1"/><rect x="828.0" y="332.1" width="4.4" height="39.8" rx="2.2" fill="#FFFFFF" fill-opacity="0.28"/><rect x="836.0" y="321.9" width="4.4" height="60.3" rx="2.2" fill="#FFFFFF" fill-opacity="0.28"/><rect x="844.0" y="323.4" width="4.4" height="57.2" rx="2.2" fill="#FFFFFF" fill-opacity="0.28"/><rect x="852.0" y="324.4" width="4.4" height="55.1" rx="2.2" fill="#FFFFFF" fill-opacity="0.28"/><rect x="860.0" y="333.6" width="4.4" height="36.8" rx="2.2" fill="#FFFFFF" fill-opacity="0.28"/><rect x="868.0" y="342.6" width="4.4" height="18.8" rx="2.2" fill="#FFFFFF" fill-opacity="0.28"/><rect x="876.0" y="328.3" width="4.4" height="47.5" rx="2.2" fill="#FFFFFF" fill-opacity="0.28"/><rect x="884.0" y="333.8" width="4.4" height="36.3" rx="2.2" fill="#FFFFFF" fill-opacity="0.28"/><rect x="892.0" y="324.2" width="4.4" height="55.7" rx="2.2" fill="#FFFFFF" fill-opacity="0.28"/><rect x="900.0" y="320.0" width="4.4" height="64.0" rx="2.2" fill="#FFFFFF" fill-opacity="0.28"/><rect x="908.0" y="335.4" width="4.4" height="33.2" rx="2.2" fill="#FFFFFF" fill-opacity="0.28"/><rect x="916.0" y="337.3" width="4.4" height="29.4" rx="2.2" fill="#FFFFFF" fill-opacity="0.28"/><rect x="924.0" y="346.3" width="4.4" height="11.3" rx="2.2" fill="#FFFFFF" fill-opacity="0.28"/><rect x="932.0" y="332.8" width="4.4" height="38.4" rx="2.2" fill="#FFFFFF" fill-opacity="0.28"/><rect x="940.0" y="324.0" width="4.4" height="56.0" rx="2.2" fill="#FFFFFF" fill-opacity="0.28"/>
+  <text x="474" y="432" font-family="Segoe UI, Roboto, Arial, sans-serif" font-size="21" fill="#B9AEE6" letter-spacing="0.6">Free  ·  Open source  ·  No ads  ·  No internet access</text>
 </svg>

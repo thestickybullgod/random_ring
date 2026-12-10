@@ -9,18 +9,19 @@
 - **Full Description** (3,847 chars): Complete feature list, permissions, requirements, known quirks
 - Both files in `PLAY_STORE_ASSETS/`
 
-### ✓ Graphics
-- **app_icon.svg** (512×512) - Adaptive icon source (bell + ring + yellow dots on purple)
-- **feature_graphic.svg** (1024×500) - Store listing banner with headline and features
-- Both SVG files ready for conversion to PNG
+### ✓ Graphics (PNG ready to upload)
+- **app_icon_512x512.png** (from app_icon.svg): full-bleed square, Play adds the rounded mask.
+  The ring is the song, the yellow arc the random clip, the bell matches the launcher icon.
+- **feature_graphic_1024x500.png** (from feature_graphic.svg): emblem, name, tagline, waveform with
+  the clip highlighted. No calls to action or store badges (Play policy).
+- Rendered with headless Edge. Don't run generate_graphics.py: it would overwrite these SVGs.
 
-### ✓ Screenshots (5 captured from real device)
-Captured from Moto G 5G 2024 (Android 15):
-1. `01_main_screen.png` - Main interface with "Choose song" button
-2. `02_settings_menu.png` - Settings and navigation
-3. `03_status_screen.png` - Status with clip info and permissions
-4. `04_shuffle_options.png` - Shuffle frequency controls
-5. `05_timer_options.png` - Advanced timer and options
+### ✓ Screenshots (1080×1920, captioned, from a Moto G 5G 2024 on Android 15)
+1. `01.png` New ringtone, every call (song list, clip length)
+2. `02.png` You pick when it shuffles (Automatic options)
+3. `03.png` Works with both SIMs (phone line, status)
+4. `04.png` Any part of the song (clip length, shorter clips)
+5. `05.png` Free and open source (About)
 
 All in: `PLAY_STORE_ASSETS/screenshots/`
 
