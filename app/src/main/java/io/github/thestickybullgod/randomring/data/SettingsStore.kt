@@ -5,6 +5,7 @@ package io.github.thestickybullgod.randomring.data
 
 import android.content.Context
 import android.net.Uri
+import androidx.core.net.toUri
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
@@ -18,6 +19,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import org.json.JSONArray
+import org.json.JSONObject
 import java.io.IOException
 
 private val Context.dataStore by preferencesDataStore(name = "settings")
@@ -65,10 +68,15 @@ enum class ShuffleAfter {
  */
 data class RingtoneSnapshot(val defaultUri: String?, val secondLine: Map<String, String>)
 
+/** A song in the user's list. */
+data class Track(val uri: Uri, val title: String, val durationMs: Long)
+
 data class Settings(
-    val trackUri: Uri?,
-    val trackTitle: String?,
-    val trackDurationMs: Long,
+    /** The songs to pick from; each shuffle picks one at random, then a random point in it. */
+    val tracks: List<Track>,
+    /** The song the current clip came from. */
+    val lastTrackUri: Uri?,
+    val lastTrackTitle: String?,
     val clipLengthSec: Int,
     val autoShuffle: Boolean,
     val shuffleAfter: ShuffleAfter,
@@ -94,6 +102,9 @@ data class Settings(
         val PERIODIC_CHOICES = listOf(15, 30, 60, 180, 360, 720, 1440)
         const val DEFAULT_EVERY_N_RINGS = 3
         val EVERY_N_CHOICES = listOf(2, 3, 5, 10)
+
+        /** Android caps how many files an app may keep access to (128 on older versions). */
+        const val MAX_TRACKS = 100
     }
 }
 
@@ -101,9 +112,13 @@ class SettingsStore(context: Context) {
     private val dataStore = context.applicationContext.dataStore
 
     private object Keys {
+        // Single-song keys from before the song list; read once to migrate.
         val TRACK_URI = stringPreferencesKey("track_uri")
         val TRACK_TITLE = stringPreferencesKey("track_title")
         val TRACK_DURATION = longPreferencesKey("track_duration_ms")
+        val TRACKS = stringPreferencesKey("tracks")
+        val LAST_TRACK_URI = stringPreferencesKey("last_track_uri")
+        val LAST_TRACK_TITLE = stringPreferencesKey("last_track_title")
         val CLIP_LENGTH = intPreferencesKey("clip_length_sec")
         val AUTO_SHUFFLE = booleanPreferencesKey("auto_shuffle")
         val LINES = stringPreferencesKey("lines")
@@ -129,11 +144,51 @@ class SettingsStore(context: Context) {
 
     suspend fun current(): Settings = settings.first()
 
-    suspend fun setTrack(uri: Uri, title: String, durationMs: Long) = dataStore.edit {
-        it[Keys.TRACK_URI] = uri.toString()
-        it[Keys.TRACK_TITLE] = title
-        it[Keys.TRACK_DURATION] = durationMs
-        it.remove(Keys.LAST_ERROR)
+    /**
+     * Adds songs to the list, skipping ones already in it, up to [Settings.MAX_TRACKS].
+     * Returns the songs that were actually added.
+     */
+    suspend fun addTracks(new: List<Track>): List<Track> {
+        var added = emptyList<Track>()
+        dataStore.edit { prefs ->
+            val current = prefs.tracks()
+            val known = current.map { it.uri }.toMutableSet()
+            added = new.filter { known.add(it.uri) }.take((Settings.MAX_TRACKS - current.size).coerceAtLeast(0))
+            prefs.putTracks(current + added)
+            prefs.remove(Keys.LAST_ERROR)
+        }
+        return added
+    }
+
+    suspend fun removeTrack(uri: Uri) = dataStore.edit { prefs ->
+        prefs.putTracks(prefs.tracks().filterNot { it.uri == uri })
+    }
+
+    private fun Preferences.tracks(): List<Track> {
+        val json = this[Keys.TRACKS]
+        if (json == null) {
+            // Migrate the single song from earlier versions.
+            val uri = this[Keys.TRACK_URI] ?: return emptyList()
+            return listOf(Track(uri.toUri(), this[Keys.TRACK_TITLE] ?: "?", this[Keys.TRACK_DURATION] ?: 0L))
+        }
+        return runCatching {
+            val array = JSONArray(json)
+            List(array.length()) { i ->
+                val o = array.getJSONObject(i)
+                Track(o.getString("uri").toUri(), o.optString("title", "?"), o.optLong("durationMs", 0L))
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    private fun androidx.datastore.preferences.core.MutablePreferences.putTracks(tracks: List<Track>) {
+        val array = JSONArray()
+        tracks.forEach {
+            array.put(JSONObject().put("uri", it.uri.toString()).put("title", it.title).put("durationMs", it.durationMs))
+        }
+        this[Keys.TRACKS] = array.toString()
+        remove(Keys.TRACK_URI)
+        remove(Keys.TRACK_TITLE)
+        remove(Keys.TRACK_DURATION)
     }
 
     suspend fun setClipLength(seconds: Int) = dataStore.edit {
@@ -170,8 +225,10 @@ class SettingsStore(context: Context) {
         it[Keys.PERIODIC_MINUTES] = minutes
     }
 
-    suspend fun recordClip(slot: Slot, uri: Uri, startMs: Long, endMs: Long, atMillis: Long) =
+    suspend fun recordClip(slot: Slot, uri: Uri, track: Track, startMs: Long, endMs: Long, atMillis: Long) =
         dataStore.edit {
+            it[Keys.LAST_TRACK_URI] = track.uri.toString()
+            it[Keys.LAST_TRACK_TITLE] = track.title
             it[Keys.ACTIVE_SLOT] = slot.name
             it[Keys.ACTIVE_CLIP_URI] = uri.toString()
             it[Keys.LAST_CLIP_AT] = atMillis
@@ -207,9 +264,9 @@ class SettingsStore(context: Context) {
     }
 
     private fun Preferences.toSettings() = Settings(
-        trackUri = this[Keys.TRACK_URI]?.let(Uri::parse),
-        trackTitle = this[Keys.TRACK_TITLE],
-        trackDurationMs = this[Keys.TRACK_DURATION] ?: 0L,
+        tracks = tracks(),
+        lastTrackUri = this[Keys.LAST_TRACK_URI]?.let(Uri::parse),
+        lastTrackTitle = this[Keys.LAST_TRACK_TITLE],
         clipLengthSec = this[Keys.CLIP_LENGTH] ?: Settings.DEFAULT_CLIP_SEC,
         autoShuffle = this[Keys.AUTO_SHUFFLE] ?: true,
         shuffleAfter = this[Keys.SHUFFLE_AFTER]?.let { runCatching { ShuffleAfter.valueOf(it) }.getOrNull() }

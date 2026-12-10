@@ -20,11 +20,16 @@
     <string name="perm_storage_button">Allow</string>
 
     <!-- Song -->
-    <string name="song_title">Song</string>
-    <string name="song_none">No song picked yet.</string>
-    <string name="song_pick">Choose song</string>
-    <string name="song_change">Change song</string>
-    <string name="song_duration">Length %1$s</string>
+    <plurals name="songs_title">
+        <item quantity="one">Song</item>
+        <item quantity="other">Songs (%1$d)</item>
+    </plurals>
+    <string name="song_none">No songs picked yet.</string>
+    <string name="song_pick">Choose songs</string>
+    <string name="song_add">Add songs</string>
+    <string name="song_remove">Remove</string>
+    <string name="songs_note">Each shuffle picks a random song, then a random point in it, and never the same song twice in a row.</string>
+    <string name="songs_limit">The song list is full (limit: %1$d).</string>
 
     <!-- Clip -->
     <string name="clip_length">Clip length: %1$d s</string>
@@ -71,6 +76,7 @@
     <string name="status_no_clip">No clip made yet.</string>
     <string name="status_last_clip">Last clip: %1$s · %2$s–%3$s</string>
     <string name="status_rings_left">Rings until the next clip: %1$d</string>
+    <string name="status_last_song">From: %1$s</string>
     <string name="status_last_call">Last call end detected: %1$s</string>
     <string name="status_not_active">Your ringtone is currently something else. Tap Shuffle now to switch back to Random Ring.</string>
 
@@ -92,8 +98,11 @@
     <string name="error_no_song">Pick a song first.</string>
     <string name="error_no_settings_permission">Random Ring isn\'t allowed to change the ringtone. Grant \"Modify system settings\" access.</string>
     <string name="error_no_storage_permission">Random Ring needs storage access on this Android version.</string>
-    <string name="error_unsupported">This audio format (%1$s) isn\'t supported. Try an MP3 or M4A file.</string>
-    <string name="error_song_unreadable">Can\'t read the song anymore. Pick it again.</string>
+    <string name="error_single_song">Couldn\'t make a clip from the song: %1$s.</string>
+    <string name="error_all_songs">Couldn\'t make a clip. Tried: %1$s.</string>
+    <string name="error_skipped">Skipped: %1$s.</string>
+    <string name="reason_unsupported">format %1$s isn\'t supported</string>
+    <string name="reason_unreadable">can\'t be read anymore; remove it and add it again</string>
     <string name="error_generic">Couldn\'t make a clip: %1$s</string>
     <string name="error_preview">Couldn\'t play the clip.</string>
 

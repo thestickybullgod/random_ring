@@ -13,7 +13,7 @@ Free and open source, with no ads, tracking, accounts or network access.
 
 ## Features
 
-- Pick any song on your phone (MP3, M4A/AAC, and anything else your phone can decode, such as FLAC, OGG, Opus or WAV).
+- Pick one song or a whole list (up to 100) from your phone: MP3, M4A/AAC, and anything else your phone can decode, such as FLAC, OGG, Opus or WAV. With a list, each shuffle picks a random song (never the same one twice in a row), then a random point in it. Songs that can't be read are skipped and named in Status.
 - Choose the clip length, from 10 to 60 seconds.
 - Any point of the song can be the start. A clip that reaches the end of the song carries on from the beginning, so the last seconds get their turn too.
 - **Shuffle now** makes a new clip immediately; **Preview** plays the current one.
@@ -148,7 +148,6 @@ The app uses only open-source dependencies (AndroidX, Jetpack Compose, WorkManag
 
 - Fade-in over the first 2 seconds
 - Start clips at quiet moments or on a beat, not mid-word
-- Playlist mode: a random song as well as a random point
 - Per-contact ringtones
 
 ## License

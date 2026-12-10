@@ -20,6 +20,7 @@ import io.github.thestickybullgod.randomring.data.Lines
 import io.github.thestickybullgod.randomring.data.Settings
 import io.github.thestickybullgod.randomring.data.SettingsStore
 import io.github.thestickybullgod.randomring.data.ShuffleAfter
+import io.github.thestickybullgod.randomring.data.Track
 import io.github.thestickybullgod.randomring.receivers.CallStateLog
 import io.github.thestickybullgod.randomring.ringtone.RingtoneSetter
 import io.github.thestickybullgod.randomring.work.ShuffleScheduler
@@ -94,19 +95,41 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun onTrackPicked(uri: Uri) {
+    /** Adds the songs the user picked to the list. */
+    fun onTracksPicked(uris: List<Uri>) {
+        if (uris.isEmpty()) return
         val app = getApplication<Application>()
         viewModelScope.launch(Dispatchers.IO) {
             val resolver = app.contentResolver
-            // Keep read access to the song for background shuffles; drop access to the old one.
-            runCatching { resolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
-            val old = store.current().trackUri
-            if (old != null && old != uri) {
-                runCatching { resolver.releasePersistableUriPermission(old, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+            val wasEmpty = store.current().tracks.isEmpty()
+            val picked = uris.distinct().map { uri ->
+                // Keep read access so background shuffles can still open the song.
+                runCatching { resolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+                val info = TrackInfoReader.read(app, uri)
+                Track(uri, info.title, info.durationMs)
             }
-            val info = TrackInfoReader.read(app, uri)
-            store.setTrack(uri, info.title, info.durationMs)
-            if (setter.canWriteSettings()) ShuffleScheduler.shuffleNow(app, ShuffleScheduler.TRIGGER_MANUAL)
+            val added = store.addTracks(picked).map { it.uri }.toSet()
+            // Give back access to songs that weren't added (duplicates, or over the limit).
+            val current = store.current().tracks.map { it.uri }.toSet()
+            picked.filter { it.uri !in added && it.uri !in current }.forEach {
+                runCatching { resolver.releasePersistableUriPermission(it.uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+            }
+            if (added.size < picked.size && current.size >= Settings.MAX_TRACKS) {
+                _message.value = app.getString(R.string.songs_limit, Settings.MAX_TRACKS)
+            }
+            if (wasEmpty && added.isNotEmpty() && setter.canWriteSettings()) {
+                ShuffleScheduler.shuffleNow(app, ShuffleScheduler.TRIGGER_MANUAL)
+            }
+        }
+    }
+
+    fun removeTrack(uri: Uri) {
+        val app = getApplication<Application>()
+        viewModelScope.launch(Dispatchers.IO) {
+            store.removeTrack(uri)
+            runCatching {
+                app.contentResolver.releasePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
         }
     }
 

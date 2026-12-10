@@ -7,6 +7,8 @@ import android.content.Context
 import android.util.Log
 import io.github.thestickybullgod.randomring.R
 import io.github.thestickybullgod.randomring.audio.ClipGenerator
+import io.github.thestickybullgod.randomring.audio.SongPicker
+import io.github.thestickybullgod.randomring.data.Track
 import io.github.thestickybullgod.randomring.data.SettingsStore
 import io.github.thestickybullgod.randomring.ringtone.RingtoneSetter
 import kotlinx.coroutines.CancellationException
@@ -18,6 +20,9 @@ import java.io.FileNotFoundException
 object Shuffler {
     private const val TAG = "RandomRing"
     private val mutex = Mutex()
+
+    /** Songs tried per shuffle before giving up, when some can't be read. */
+    private const val MAX_TRIES = 3
 
     sealed interface Outcome {
         data object Success : Outcome
@@ -35,7 +40,8 @@ object Shuffler {
             return Outcome.Failed(message)
         }
 
-        val track = settings.trackUri ?: return fail(app.getString(R.string.error_no_song))
+        val tracks = settings.tracks
+        if (tracks.isEmpty()) return fail(app.getString(R.string.error_no_song))
         if (!setter.canWriteSettings()) return fail(app.getString(R.string.error_no_settings_permission))
         if (setter.needsLegacyStoragePermission()) return fail(app.getString(R.string.error_no_storage_permission))
 
@@ -45,32 +51,64 @@ object Shuffler {
             store.savePreviousRingtone(setter.snapshot())
         }
 
-        val slot = settings.activeSlot.other()
+        // A random song (not the one just used, if there's a choice), then a random point in it.
+        // If a song can't be read, try another, up to MAX_TRIES.
+        val lastIndex = tracks.indexOfFirst { it.uri == settings.lastTrackUri }.takeIf { it >= 0 }
+        val generator = ClipGenerator(app)
+        val skipped = mutableListOf<Pair<Track, String>>()
         var clip: ClipGenerator.Clip? = null
-        try {
-            clip = ClipGenerator(app).generate(track, settings.clipLengthSec * 1000L)
-            val result = setter.install(clip, slot, settings.lines)
-            store.recordClip(slot, result.uri, clip.startMs, clip.endMs, System.currentTimeMillis())
-            if (result.sim2Set == false) {
-                store.recordError(app.getString(R.string.error_sim2_refused))
+        var used: Track? = null
+        for (i in SongPicker.order(tracks.size, lastIndex).take(MAX_TRIES)) {
+            val track = tracks[i]
+            try {
+                clip = generator.generate(track.uri, settings.clipLengthSec * 1000L)
+                used = track
+                break
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "Can't use ${track.title}", e)
+                skipped += track to reason(app, e)
             }
+        }
+        if (clip == null || used == null) {
+            return if (tracks.size == 1) {
+                fail(skipped.first().second.let { app.getString(R.string.error_single_song, it) })
+            } else {
+                fail(app.getString(R.string.error_all_songs, describe(skipped)))
+            }
+        }
+
+        val slot = settings.activeSlot.other()
+        try {
+            val result = setter.install(clip, slot, settings.lines)
+            store.recordClip(slot, result.uri, used, clip.startMs, clip.endMs, System.currentTimeMillis())
+            val notes = buildList {
+                if (skipped.isNotEmpty()) add(app.getString(R.string.error_skipped, describe(skipped)))
+                if (result.sim2Set == false) add(app.getString(R.string.error_sim2_refused))
+            }
+            if (notes.isNotEmpty()) store.recordError(notes.joinToString("\n"))
             Outcome.Success
         } catch (e: CancellationException) {
             throw e
-        } catch (e: ClipGenerator.UnsupportedFormatException) {
-            fail(app.getString(R.string.error_unsupported, e.mime ?: "?"))
-        } catch (e: FileNotFoundException) {
-            fail(app.getString(R.string.error_song_unreadable))
         } catch (e: RingtoneSetter.MissingPermissionException) {
             fail(app.getString(R.string.error_no_settings_permission))
-        } catch (e: SecurityException) {
-            // Most often: the persisted read permission for the song was revoked.
-            fail(app.getString(R.string.error_song_unreadable))
         } catch (e: Exception) {
             Log.w(TAG, "Shuffle failed", e)
             fail(app.getString(R.string.error_generic, e.message ?: e.javaClass.simpleName))
         } finally {
-            clip?.file?.delete()
+            clip.file.delete()
         }
     }
+
+    /** Why a song couldn't be used, in words. */
+    private fun reason(app: Context, e: Exception): String = when (e) {
+        is ClipGenerator.UnsupportedFormatException -> app.getString(R.string.reason_unsupported, e.mime ?: "?")
+        // A moved or deleted file, or read access that Android took back.
+        is FileNotFoundException, is SecurityException -> app.getString(R.string.reason_unreadable)
+        else -> e.message ?: e.javaClass.simpleName
+    }
+
+    private fun describe(skipped: List<Pair<Track, String>>) =
+        skipped.joinToString("; ") { (track, why) -> "${track.title} ($why)" }
 }
