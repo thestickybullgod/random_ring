@@ -113,6 +113,9 @@
     <string name="about_source">Source code</string>
     <string name="about_license_online">License online</string>
     <string name="about_license_text">Full license text</string>
+    <string name="about_donate_note">Random Ring is free and always will be. If you enjoy it, a donation helps Planet Archives keep making free software.</string>
+    <string name="about_donate">Donate</string>
+    <string name="donate_url" translatable="false">https://www.planetarchives.org/donate.html</string>
     <string name="source_url" translatable="false">https://github.com/thestickybullgod/random-ring</string>
     <string name="license_url" translatable="false">https://www.gnu.org/licenses/gpl-3.0.html</string>
 </resources>

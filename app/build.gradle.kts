@@ -30,6 +30,10 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "1.0.0"
+
+        // Google Play doesn't allow linking to outside donation pages; build for Play with
+        // `-Pplay` to leave the Donate button out. All other builds show it.
+        buildConfigField("boolean", "SHOW_DONATE", (!providers.gradleProperty("play").isPresent).toString())
     }
 
     val storeFilePath = signingValue("storeFile", "RANDOMRING_STORE_FILE")

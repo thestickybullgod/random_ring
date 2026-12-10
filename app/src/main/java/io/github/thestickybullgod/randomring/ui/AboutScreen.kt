@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -41,6 +42,7 @@ fun AboutScreen(onBack: () -> Unit) {
     }
     val sourceUrl = stringResource(R.string.source_url)
     val licenseUrl = stringResource(R.string.license_url)
+    val donateUrl = stringResource(R.string.donate_url)
     fun open(url: String) {
         try {
             context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
@@ -69,6 +71,10 @@ fun AboutScreen(onBack: () -> Unit) {
             Text(stringResource(R.string.about_version, BuildConfig.VERSION_NAME))
             Text(stringResource(R.string.about_copyright))
             Text(stringResource(R.string.about_free))
+            if (BuildConfig.SHOW_DONATE) {
+                Text(stringResource(R.string.about_donate_note))
+                Button(onClick = { open(donateUrl) }) { Text("♥ " + stringResource(R.string.about_donate)) }
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = { open(sourceUrl) }) { Text(stringResource(R.string.about_source)) }
                 OutlinedButton(onClick = { open(licenseUrl) }) { Text(stringResource(R.string.about_license_online)) }

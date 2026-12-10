@@ -150,6 +150,10 @@ The app uses only open-source dependencies (AndroidX, Jetpack Compose, WorkManag
 - Start clips at quiet moments or on a beat, not mid-word
 - Per-contact ringtones
 
+## Support
+
+Random Ring is free, with no ads or paid features. If you enjoy it, you can [donate to Planet Archives](https://www.planetarchives.org/donate.html), which makes it. The About screen has the same link, except in builds for Google Play (`./gradlew assembleRelease -Pplay`), because Play doesn't allow linking to outside donation pages.
+
 ## License
 
 Random Ring is free software, licensed under the **GNU General Public License v3.0 or later** (`GPL-3.0-or-later`). See [LICENSE](LICENSE) or <https://www.gnu.org/licenses/gpl-3.0.html>.
