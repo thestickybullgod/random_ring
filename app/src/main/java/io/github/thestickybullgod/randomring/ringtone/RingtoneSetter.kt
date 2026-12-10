@@ -32,6 +32,9 @@ class RingtoneSetter(private val context: Context) {
 
     class MissingPermissionException(message: String) : SecurityException(message)
 
+    /** The phone refused a write to its second-line ringtone setting. */
+    class SecondLineRefusedException : IOException("Second-line ringtone setting refused")
+
     data class Result(
         val uri: Uri,
         /** Whether the second-line ringtone was set; null if it wasn't asked for. */
@@ -126,7 +129,7 @@ class RingtoneSetter(private val context: Context) {
             if (lines.includesSim2) {
                 sim2Set = setSecondLine(uri)
                 if (!sim2Set && !lines.includesSim1) {
-                    throw IOException("This phone doesn't let apps change the second line's ringtone")
+                    throw SecondLineRefusedException()
                 }
             }
         } catch (e: Exception) {

@@ -65,6 +65,7 @@
     <string name="lines_sim2">SIM 2</string>
     <string name="lines_both">Both</string>
     <string name="lines_note">Android only lets apps set the default ringtone. SIM 2 uses your phone maker\'s own setting and may not work on every phone.</string>
+    <string name="error_sim2_only_refused">This phone doesn\'t let apps change the SIM 2 ringtone, so nothing was changed. Set Phone line to SIM 1.</string>
     <string name="error_sim2_refused">The clip was set for SIM 1, but this phone doesn\'t let apps change the SIM 2 ringtone.</string>
 
     <!-- Status -->

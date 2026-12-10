@@ -93,6 +93,8 @@ object Shuffler {
             throw e
         } catch (e: RingtoneSetter.MissingPermissionException) {
             fail(app.getString(R.string.error_no_settings_permission))
+        } catch (e: RingtoneSetter.SecondLineRefusedException) {
+            fail(app.getString(R.string.error_sim2_only_refused))
         } catch (e: Exception) {
             Log.w(TAG, "Shuffle failed", e)
             fail(app.getString(R.string.error_generic, e.message ?: e.javaClass.simpleName))
