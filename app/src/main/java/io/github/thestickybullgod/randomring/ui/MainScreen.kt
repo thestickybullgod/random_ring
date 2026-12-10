@@ -1,0 +1,283 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Planet Archives
+
+package io.github.thestickybullgod.randomring.ui
+
+import android.Manifest
+import android.content.Intent
+import androidx.core.net.toUri
+import android.os.Build
+import android.provider.Settings as SystemSettings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.thestickybullgod.randomring.R
+import io.github.thestickybullgod.randomring.data.Lines
+import io.github.thestickybullgod.randomring.data.Settings
+import kotlin.math.roundToInt
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+fun MainScreen(vm: MainViewModel, onAbout: () -> Unit) {
+    val settings by vm.settings.collectAsStateWithLifecycle()
+    val system by vm.system.collectAsStateWithLifecycle()
+    val shuffling by vm.shuffling.collectAsStateWithLifecycle()
+    val previewing by vm.previewing.collectAsStateWithLifecycle()
+    val message by vm.message.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val snackbar = remember { SnackbarHostState() }
+
+    LaunchedEffect(message) {
+        message?.let {
+            snackbar.showSnackbar(it)
+            vm.messageShown()
+        }
+    }
+
+    val pickSong = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) vm.onTrackPicked(uri)
+    }
+    val requestPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        vm.refreshSystemStatus()
+    }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.app_name)) },
+                actions = { TextButton(onClick = onAbout) { Text(stringResource(R.string.about)) } },
+            )
+        },
+        snackbarHost = { SnackbarHost(snackbar) },
+    ) { padding ->
+        val s = settings ?: return@Scaffold
+        Column(
+            Modifier
+                .padding(padding)
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            // ---- Permissions ----
+            if (!system.canWriteSettings) {
+                PermissionCard(
+                    title = stringResource(R.string.perm_settings_title),
+                    body = stringResource(R.string.perm_settings_body),
+                    button = stringResource(R.string.perm_settings_button),
+                ) {
+                    context.startActivity(
+                        Intent(
+                            SystemSettings.ACTION_MANAGE_WRITE_SETTINGS,
+                            "package:${context.packageName}".toUri(),
+                        ),
+                    )
+                }
+            }
+            if (system.needsStoragePermission && Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+                PermissionCard(
+                    title = stringResource(R.string.perm_storage_title),
+                    body = stringResource(R.string.perm_storage_body),
+                    button = stringResource(R.string.perm_storage_button),
+                ) { requestPermission.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE) }
+            }
+            if (s.autoShuffle && !system.phoneStateGranted) {
+                PermissionCard(
+                    title = stringResource(R.string.perm_phone_title),
+                    body = stringResource(R.string.perm_phone_body),
+                    button = stringResource(R.string.perm_phone_button),
+                ) { requestPermission.launch(Manifest.permission.READ_PHONE_STATE) }
+            }
+
+            // ---- Song ----
+            Section(stringResource(R.string.song_title)) {
+                if (s.trackUri == null) {
+                    Text(stringResource(R.string.song_none))
+                } else {
+                    Text(s.trackTitle ?: "", style = MaterialTheme.typography.titleMedium)
+                    if (s.trackDurationMs > 0) {
+                        Text(
+                            stringResource(R.string.song_duration, formatDuration(s.trackDurationMs)),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                }
+                OutlinedButton(onClick = { pickSong.launch(arrayOf("audio/*")) }) {
+                    Text(stringResource(if (s.trackUri == null) R.string.song_pick else R.string.song_change))
+                }
+            }
+
+            // ---- Clip ----
+            Section(null) {
+                var length by remember(s.clipLengthSec) { mutableFloatStateOf(s.clipLengthSec.toFloat()) }
+                Text(stringResource(R.string.clip_length, length.roundToInt()))
+                Slider(
+                    value = length,
+                    onValueChange = { length = it },
+                    onValueChangeFinished = { vm.setClipLength(length.roundToInt()) },
+                    valueRange = Settings.MIN_CLIP_SEC.toFloat()..Settings.MAX_CLIP_SEC.toFloat(),
+                    steps = (Settings.MAX_CLIP_SEC - Settings.MIN_CLIP_SEC) / 5 - 1,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        onClick = vm::shuffleNow,
+                        enabled = s.trackUri != null && system.canWriteSettings && !shuffling,
+                    ) {
+                        Text(stringResource(if (shuffling) R.string.shuffling else R.string.shuffle_now))
+                    }
+                    OutlinedButton(onClick = vm::togglePreview, enabled = s.activeClipUri != null) {
+                        Text(stringResource(if (previewing) R.string.stop else R.string.preview))
+                    }
+                }
+            }
+
+            // ---- Automatic ----
+            Section(stringResource(R.string.auto_title)) {
+                SwitchRow(stringResource(R.string.auto_after_call), s.autoShuffle) { on ->
+                    vm.setAutoShuffle(on)
+                    if (on && !system.phoneStateGranted) requestPermission.launch(Manifest.permission.READ_PHONE_STATE)
+                }
+                SwitchRow(stringResource(R.string.auto_periodic), s.periodicEnabled) { on ->
+                    vm.setPeriodic(on, s.periodicMinutes)
+                }
+                if (s.periodicEnabled) {
+                    Text(stringResource(R.string.auto_periodic_every), style = MaterialTheme.typography.bodySmall)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Settings.PERIODIC_CHOICES.forEach { minutes ->
+                            FilterChip(
+                                selected = s.periodicMinutes == minutes,
+                                onClick = { vm.setPeriodic(true, minutes) },
+                                label = {
+                                    Text(
+                                        if (minutes < 60) stringResource(R.string.interval_minutes, minutes)
+                                        else stringResource(R.string.interval_hours, minutes / 60),
+                                    )
+                                },
+                            )
+                        }
+                    }
+                }
+            }
+
+            // ---- Phone line ----
+            Section(stringResource(R.string.lines_title)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(
+                        Lines.SIM1 to R.string.lines_sim1,
+                        Lines.SIM2 to R.string.lines_sim2,
+                        Lines.BOTH to R.string.lines_both,
+                    ).forEach { (lines, label) ->
+                        FilterChip(
+                            selected = s.lines == lines,
+                            onClick = { vm.setLines(lines) },
+                            label = { Text(stringResource(label)) },
+                        )
+                    }
+                }
+                Text(stringResource(R.string.lines_note), style = MaterialTheme.typography.bodySmall)
+            }
+
+            // ---- Status ----
+            Section(stringResource(R.string.status_title)) {
+                Text(
+                    stringResource(
+                        if (system.canWriteSettings) R.string.status_settings_ok else R.string.status_settings_missing,
+                    ),
+                )
+                Text(
+                    stringResource(
+                        if (system.phoneStateGranted) R.string.status_phone_ok else R.string.status_phone_missing,
+                    ),
+                )
+                if (s.lastClipAtMillis > 0) {
+                    Text(
+                        stringResource(
+                            R.string.status_last_clip,
+                            formatWhen(context, s.lastClipAtMillis),
+                            formatDuration(s.lastClipStartMs),
+                            formatDuration(s.lastClipEndMs),
+                        ),
+                    )
+                } else {
+                    Text(stringResource(R.string.status_no_clip))
+                }
+                if (system.lastCallEndMillis > 0) {
+                    Text(stringResource(R.string.status_last_call, formatWhen(context, system.lastCallEndMillis)))
+                }
+                if (!system.ourRingtoneActive) {
+                    Text(stringResource(R.string.status_not_active), color = MaterialTheme.colorScheme.tertiary)
+                }
+                s.lastError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Section(title: String?, content: @Composable ColumnScope.() -> Unit) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (title != null) Text(title, style = MaterialTheme.typography.titleSmall)
+            content()
+        }
+    }
+}
+
+@Composable
+private fun PermissionCard(title: String, body: String, button: String, onClick: () -> Unit) {
+    Card(
+        Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(title, style = MaterialTheme.typography.titleSmall)
+            Text(body)
+            Button(onClick = onClick) { Text(button) }
+        }
+    }
+}
+
+@Composable
+private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, Modifier.weight(1f))
+        Switch(checked = checked, onCheckedChange = onChange)
+    }
+}

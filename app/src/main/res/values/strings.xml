@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  SPDX-License-Identifier: GPL-3.0-or-later
+  Copyright (C) 2026 Planet Archives
+-->
+<resources>
+    <string name="app_name">Random Ring</string>
+    <string name="about">About</string>
+    <string name="back">Back</string>
+
+    <!-- Permissions -->
+    <string name="perm_settings_title">Allow changing the ringtone</string>
+    <string name="perm_settings_body">Random Ring needs \"Modify system settings\" access to set each new clip as your ringtone.</string>
+    <string name="perm_settings_button">Open settings</string>
+    <string name="perm_phone_title">Know when a call ends</string>
+    <string name="perm_phone_body">Allow phone-state access so a new clip is made after each call. Without it, use Shuffle now or the timer.</string>
+    <string name="perm_phone_button">Allow</string>
+    <string name="perm_storage_title">Allow saving ringtones</string>
+    <string name="perm_storage_body">On Android 8 and 9, Random Ring needs storage access to save clips in the Ringtones folder.</string>
+    <string name="perm_storage_button">Allow</string>
+
+    <!-- Song -->
+    <string name="song_title">Song</string>
+    <string name="song_none">No song picked yet.</string>
+    <string name="song_pick">Choose song</string>
+    <string name="song_change">Change song</string>
+    <string name="song_duration">Length %1$s</string>
+
+    <!-- Clip -->
+    <string name="clip_length">Clip length: %1$d s</string>
+    <string name="shuffle_now">Shuffle now</string>
+    <string name="shuffling">Shuffling…</string>
+    <string name="preview">Preview</string>
+    <string name="stop">Stop</string>
+
+    <!-- Automatic -->
+    <string name="auto_title">Automatic</string>
+    <string name="auto_after_call">New clip after every call</string>
+    <string name="auto_periodic">Also shuffle on a timer</string>
+    <string name="auto_periodic_every">Every:</string>
+    <string name="interval_minutes">%1$d min</string>
+    <string name="interval_hours">%1$d h</string>
+
+    <!-- Phone lines -->
+    <string name="lines_title">Phone line</string>
+    <string name="lines_sim1">SIM 1 (default)</string>
+    <string name="lines_sim2">SIM 2</string>
+    <string name="lines_both">Both</string>
+    <string name="lines_note">Android only lets apps set the default ringtone. SIM 2 uses your phone maker\'s own setting and may not work on every phone.</string>
+    <string name="error_sim2_refused">The clip was set for SIM 1, but this phone doesn\'t let apps change the SIM 2 ringtone.</string>
+
+    <!-- Status -->
+    <string name="status_title">Status</string>
+    <string name="status_settings_ok">Ringtone access: granted</string>
+    <string name="status_settings_missing">Ringtone access: not granted</string>
+    <string name="status_phone_ok">Phone-state access: granted</string>
+    <string name="status_phone_missing">Phone-state access: not granted (manual and timer shuffle only)</string>
+    <string name="status_no_clip">No clip made yet.</string>
+    <string name="status_last_clip">Last clip: %1$s · %2$s–%3$s</string>
+    <string name="status_last_call">Last call end detected: %1$s</string>
+    <string name="status_not_active">Your ringtone is currently something else. Tap Shuffle now to switch back to Random Ring.</string>
+
+    <!-- Errors -->
+    <string name="error_no_song">Pick a song first.</string>
+    <string name="error_no_settings_permission">Random Ring isn\'t allowed to change the ringtone. Grant \"Modify system settings\" access.</string>
+    <string name="error_no_storage_permission">Random Ring needs storage access on this Android version.</string>
+    <string name="error_unsupported">This audio format (%1$s) isn\'t supported. Try an MP3 or M4A file.</string>
+    <string name="error_song_unreadable">Can\'t read the song anymore. Pick it again.</string>
+    <string name="error_generic">Couldn\'t make a clip: %1$s</string>
+    <string name="error_preview">Couldn\'t play the clip.</string>
+
+    <!-- About -->
+    <string name="about_version">Version %1$s</string>
+    <string name="about_copyright">Copyright © 2026 Planet Archives</string>
+    <string name="about_free">Random Ring is free software, licensed under the GNU General Public License, version 3 or later (GPL-3.0-or-later). No ads, no tracking, no accounts and no network access.</string>
+    <string name="about_source">Source code</string>
+    <string name="about_license_online">License online</string>
+    <string name="about_license_text">Full license text</string>
+    <string name="source_url" translatable="false">https://github.com/thestickybullgod/random-ring</string>
+    <string name="license_url" translatable="false">https://www.gnu.org/licenses/gpl-3.0.html</string>
+</resources>

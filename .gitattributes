@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Planet Archives
+
+* text=auto eol=lf
+*.bat text eol=crlf
+*.jar binary
+*.png binary
