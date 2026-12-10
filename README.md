@@ -14,7 +14,7 @@ Free and open source, with no ads, tracking, accounts or network access.
 ## Features
 
 - Pick one song or a whole list (up to 100) from your phone: MP3, M4A/AAC, and anything else your phone can decode, such as FLAC, OGG, Opus or WAV. With a list, each shuffle picks a random song (never the same one twice in a row), then a random point in it. Songs that can't be read are skipped and named in Status.
-- Choose the clip length, from 10 to 60 seconds.
+- Choose the clip length, from 10 to 60 seconds. With **Shorter clips for short songs** (on by default), a clip is at most a third of its song (never under 10 s), so short songs still ring from clearly different parts.
 - Any point of the song can be the start. A clip that reaches the end of the song carries on from the beginning, so the last seconds get their turn too.
 - **Shuffle now** makes a new clip immediately; **Preview** plays the current one.
 - **New clip after calls**, on by default. Choose when: after **every incoming ring** (answered, missed or declined; the default), after **every call** (outgoing too), after **every Nth ring** (2, 3, 5 or 10), or after **missed calls only**.

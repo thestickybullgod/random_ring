@@ -210,7 +210,7 @@ fun MainScreen(vm: MainViewModel, onAbout: () -> Unit) {
             // ---- Clip ----
             Section(null) {
                 var length by remember(s.clipLengthSec) { mutableFloatStateOf(s.clipLengthSec.toFloat()) }
-                Text(stringResource(R.string.clip_length, length.roundToInt()))
+                Text(stringResource(if (s.fitToSong) R.string.clip_length_max else R.string.clip_length, length.roundToInt()))
                 Slider(
                     value = length,
                     onValueChange = { length = it },
@@ -218,6 +218,10 @@ fun MainScreen(vm: MainViewModel, onAbout: () -> Unit) {
                     valueRange = Settings.MIN_CLIP_SEC.toFloat()..Settings.MAX_CLIP_SEC.toFloat(),
                     steps = (Settings.MAX_CLIP_SEC - Settings.MIN_CLIP_SEC) / 5 - 1,
                 )
+                SwitchRow(stringResource(R.string.fit_to_song), s.fitToSong, vm::setFitToSong)
+                if (s.fitToSong) {
+                    Text(stringResource(R.string.fit_to_song_note), style = MaterialTheme.typography.bodySmall)
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     val haveSongs = (s.lines.includesSim1 && s.tracks.isNotEmpty()) ||
                         (s.lines.includesSim2 && s.sim2List.isNotEmpty())

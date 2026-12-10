@@ -87,6 +87,8 @@ data class Settings(
     val lastTrackUri: Uri?,
     val lastTrackTitle: String?,
     val clipLengthSec: Int,
+    /** Shorter clips for short songs: at most a third of the song, up to [clipLengthSec]. */
+    val fitToSong: Boolean,
     val autoShuffle: Boolean,
     val shuffleAfter: ShuffleAfter,
     val everyNRings: Int,
@@ -155,6 +157,7 @@ class SettingsStore(context: Context) {
         val LAST_TRACK_URI = stringPreferencesKey("last_track_uri")
         val LAST_TRACK_TITLE = stringPreferencesKey("last_track_title")
         val CLIP_LENGTH = intPreferencesKey("clip_length_sec")
+        val FIT_TO_SONG = booleanPreferencesKey("fit_to_song")
         val AUTO_SHUFFLE = booleanPreferencesKey("auto_shuffle")
         val LINES = stringPreferencesKey("lines")
         val SHUFFLE_AFTER = stringPreferencesKey("shuffle_after")
@@ -230,6 +233,8 @@ class SettingsStore(context: Context) {
         remove(Keys.TRACK_TITLE)
         remove(Keys.TRACK_DURATION)
     }
+
+    suspend fun setFitToSong(on: Boolean) = dataStore.edit { it[Keys.FIT_TO_SONG] = on }
 
     suspend fun setClipLength(seconds: Int) = dataStore.edit {
         it[Keys.CLIP_LENGTH] = seconds.coerceIn(Settings.MIN_CLIP_SEC, Settings.MAX_CLIP_SEC)
@@ -328,6 +333,7 @@ class SettingsStore(context: Context) {
         lastTrackUri = this[Keys.LAST_TRACK_URI]?.let(Uri::parse),
         lastTrackTitle = this[Keys.LAST_TRACK_TITLE],
         clipLengthSec = this[Keys.CLIP_LENGTH] ?: Settings.DEFAULT_CLIP_SEC,
+        fitToSong = this[Keys.FIT_TO_SONG] ?: true,
         autoShuffle = this[Keys.AUTO_SHUFFLE] ?: true,
         shuffleAfter = this[Keys.SHUFFLE_AFTER]?.let { runCatching { ShuffleAfter.valueOf(it) }.getOrNull() }
             ?: ShuffleAfter.EVERY_RING,

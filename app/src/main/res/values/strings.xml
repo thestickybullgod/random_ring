@@ -33,6 +33,9 @@
 
     <!-- Clip -->
     <string name="clip_length">Clip length: %1$d s</string>
+    <string name="clip_length_max">Clip length: up to %1$d s</string>
+    <string name="fit_to_song">Shorter clips for short songs</string>
+    <string name="fit_to_song_note">Each clip is at most a third of its song (never under 10 s), so short songs still ring from clearly different parts.</string>
     <string name="shuffle_now">Shuffle now</string>
     <string name="shuffling">Shuffling…</string>
     <string name="preview">Preview</string>

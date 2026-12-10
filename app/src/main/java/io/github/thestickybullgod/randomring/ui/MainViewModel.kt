@@ -150,6 +150,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setClipLength(seconds: Int) = viewModelScope.launch { store.setClipLength(seconds) }
 
+    fun setFitToSong(on: Boolean) = viewModelScope.launch { store.setFitToSong(on) }
+
     fun setAutoShuffle(enabled: Boolean) = viewModelScope.launch { store.setAutoShuffle(enabled) }
 
     fun setShuffleAfter(after: ShuffleAfter) = viewModelScope.launch { store.setShuffleAfter(after) }

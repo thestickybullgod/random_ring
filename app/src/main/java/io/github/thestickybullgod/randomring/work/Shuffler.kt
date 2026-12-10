@@ -8,8 +8,10 @@ import android.net.Uri
 import android.util.Log
 import io.github.thestickybullgod.randomring.R
 import io.github.thestickybullgod.randomring.audio.ClipGenerator
+import io.github.thestickybullgod.randomring.audio.ClipLength
 import io.github.thestickybullgod.randomring.audio.SongPicker
 import io.github.thestickybullgod.randomring.data.Lines
+import io.github.thestickybullgod.randomring.data.Settings
 import io.github.thestickybullgod.randomring.data.SettingsStore
 import io.github.thestickybullgod.randomring.data.Sim2Method
 import io.github.thestickybullgod.randomring.data.Track
@@ -84,7 +86,7 @@ object Shuffler {
             }
             val fixedFile = line == Line.SIM2 && settings.sim2Method == Sim2Method.FIXED_FILE
             val made = try {
-                makeClip(app, tracks, if (line == Line.SIM1) settings.lastTrackUri else settings.sim2TrackUri, settings.clipLengthSec, fixedFile)
+                makeClip(app, tracks, if (line == Line.SIM1) settings.lastTrackUri else settings.sim2TrackUri, settings.clipLengthSec, settings.fitToSong, fixedFile)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: ClipFailure) {
@@ -162,6 +164,7 @@ object Shuffler {
         tracks: List<Track>,
         lastUri: Uri?,
         clipLengthSec: Int,
+        fitToSong: Boolean,
         forceM4a: Boolean,
     ): Made {
         val lastIndex = tracks.indexOfFirst { it.uri == lastUri }.takeIf { it >= 0 }
@@ -170,7 +173,11 @@ object Shuffler {
         for (i in SongPicker.order(tracks.size, lastIndex).take(MAX_TRIES)) {
             val track = tracks[i]
             try {
-                val clip = generator.generate(track.uri, clipLengthSec * 1000L, forceM4a = forceM4a)
+                val clip = generator.generate(
+                    track.uri,
+                    ClipLength.forSong(clipLengthSec, track.durationMs, fitToSong, Settings.MIN_CLIP_SEC),
+                    forceM4a = forceM4a,
+                )
                 return Made(clip, track, skipped)
             } catch (e: CancellationException) {
                 throw e
