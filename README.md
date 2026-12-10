@@ -52,7 +52,7 @@ The song itself is opened through the system file picker, so the app needs no st
 
 ## Google Play and APK installs
 
-Google Play signs its copy with a different key than the APKs on GitHub and planetarchives.org. Android won't update one with the other: to switch between Play and an APK, uninstall first (your song list and settings are reset).
+From 1.0.2 the app ID is `com.planetarchives.random_ring`, and Google Play and the APKs on GitHub and planetarchives.org are signed with the same key, so either can update the other. Versions 1.0.0 and 1.0.1 used other app IDs: uninstall them before installing 1.0.2 (your song list and settings are reset).
 
 ## Building
 
