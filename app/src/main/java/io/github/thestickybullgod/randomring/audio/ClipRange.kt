@@ -10,17 +10,35 @@ data class ClipRange(val startUs: Long, val endUs: Long) {
     val durationUs: Long get() = endUs - startUs
 }
 
+/**
+ * The parts of the song that make up one clip, played in order. Usually one range; two when
+ * the clip reaches the end of the song and loops round to its beginning.
+ */
+data class ClipPlan(val segments: List<ClipRange>) {
+    init {
+        require(segments.isNotEmpty())
+    }
+
+    val startUs: Long get() = segments.first().startUs
+    val endUs: Long get() = segments.last().endUs
+    val durationUs: Long get() = segments.sumOf { it.durationUs }
+    val loops: Boolean get() = segments.size > 1
+}
+
 object ClipRangePicker {
     /**
-     * Picks a random [clipLengthUs]-long range inside a song of [durationUs].
-     * If the song is shorter than the clip, the whole song is used.
-     * The range never runs past the end of the song.
+     * Picks a random [clipLengthUs]-long clip from a song of [durationUs]. Any point of the
+     * song can be the start; a clip that reaches the end of the song continues from its
+     * beginning. If the song is shorter than the clip, the whole song is used once.
      */
-    fun pick(durationUs: Long, clipLengthUs: Long, random: Random = Random.Default): ClipRange {
+    fun pick(durationUs: Long, clipLengthUs: Long, random: Random = Random.Default): ClipPlan {
         require(durationUs > 0) { "Song duration unknown" }
         require(clipLengthUs > 0) { "Clip length must be positive" }
-        if (durationUs <= clipLengthUs) return ClipRange(0, durationUs)
-        val start = random.nextLong(0, durationUs - clipLengthUs + 1)
-        return ClipRange(start, start + clipLengthUs)
+        if (durationUs <= clipLengthUs) return ClipPlan(listOf(ClipRange(0, durationUs)))
+
+        val start = random.nextLong(0, durationUs)
+        val end = start + clipLengthUs
+        if (end <= durationUs) return ClipPlan(listOf(ClipRange(start, end)))
+        return ClipPlan(listOf(ClipRange(start, durationUs), ClipRange(0, end - durationUs)))
     }
 }

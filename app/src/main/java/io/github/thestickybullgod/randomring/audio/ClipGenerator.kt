@@ -64,7 +64,7 @@ class ClipGenerator(private val context: Context) {
                         remuxAac(extractor, track, format, source, clipLengthUs, random, File(outDir, "clip.m4a"))
                     else ->
                         Transcoder(extractor, track, format, mime ?: "", File(outDir, "clip.m4a"))
-                            .run(pickRange(format, source, clipLengthUs, random))
+                            .run(pickPlan(format, source, clipLengthUs, random))
                 }
             } finally {
                 extractor.release()
@@ -76,9 +76,13 @@ class ClipGenerator(private val context: Context) {
     private fun copyMp3(source: Uri, clipLengthUs: Long, random: Random, out: File): Clip {
         val data = readAll(source)
         val index = Mp3FrameCopier.index(data)
-        val range = ClipRangePicker.pick(index.durationUs, clipLengthUs, random)
-        val actual = out.outputStream().buffered().use { Mp3FrameCopier.copy(data, index, range, it) }
-        return Clip(out, "audio/mpeg", "mp3", actual.startUs / 1000, actual.endUs / 1000)
+        val plan = ClipRangePicker.pick(index.durationUs, clipLengthUs, random)
+        // A clip that loops is the end of the song followed by its start, frame after frame.
+        val written = out.outputStream().buffered().use { stream ->
+            plan.segments.mapNotNull { Mp3FrameCopier.copy(data, index, it, stream) }
+        }
+        if (written.isEmpty()) throw IOException("No MP3 frames in the chosen range")
+        return Clip(out, "audio/mpeg", "mp3", written.first().startUs / 1000, written.last().endUs / 1000)
     }
 
     /** Maps the file into memory when possible; falls back to reading a stream. */
@@ -108,9 +112,8 @@ class ClipGenerator(private val context: Context) {
         random: Random,
         out: File,
     ): Clip {
-        val range = pickRange(format, source, clipLengthUs, random)
+        val plan = pickPlan(format, source, clipLengthUs, random)
         extractor.selectTrack(track)
-        extractor.seekTo(range.startUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
 
         val sampleRate = format.getIntegerOr(MediaFormat.KEY_SAMPLE_RATE, 44100)
         val frameUs = 1024L * 1_000_000L / sampleRate
@@ -119,35 +122,45 @@ class ClipGenerator(private val context: Context) {
         val info = MediaCodec.BufferInfo()
 
         val muxer = MediaMuxer(out.path, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
-        var firstUs = -1L
-        var lastUs = -1L
+        var clipStartUs = -1L
+        var clipEndUs = -1L
+        var outputUs = 0L // where the next segment starts in the clip's own timeline
         try {
             val dst = muxer.addTrack(format)
             muxer.start()
-            while (true) {
-                buffer.clear()
-                val size = extractor.readSampleData(buffer, 0)
-                if (size < 0) break
-                val t = extractor.sampleTime
-                if (t >= range.endUs) break
-                // Every AAC frame is a sync frame, so dropping ones before the start is safe.
-                if (t >= range.startUs) {
-                    if (firstUs < 0) firstUs = t
-                    val flags = if (extractor.sampleFlags and MediaExtractor.SAMPLE_FLAG_SYNC != 0) {
-                        MediaCodec.BUFFER_FLAG_KEY_FRAME
-                    } else 0
-                    info.set(0, size, t - firstUs, flags)
-                    muxer.writeSampleData(dst, buffer, info)
-                    lastUs = t
+            for (range in plan.segments) {
+                extractor.seekTo(range.startUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
+                var firstUs = -1L
+                var lastUs = -1L
+                while (true) {
+                    buffer.clear()
+                    val size = extractor.readSampleData(buffer, 0)
+                    if (size < 0) break
+                    val t = extractor.sampleTime
+                    if (t >= range.endUs) break
+                    // Every AAC frame is a sync frame, so dropping ones before the start is safe.
+                    if (t >= range.startUs) {
+                        if (firstUs < 0) firstUs = t
+                        val flags = if (extractor.sampleFlags and MediaExtractor.SAMPLE_FLAG_SYNC != 0) {
+                            MediaCodec.BUFFER_FLAG_KEY_FRAME
+                        } else 0
+                        info.set(0, size, outputUs + t - firstUs, flags)
+                        muxer.writeSampleData(dst, buffer, info)
+                        lastUs = t
+                    }
+                    extractor.advance()
                 }
-                extractor.advance()
+                if (firstUs < 0) continue // segment shorter than one frame
+                if (clipStartUs < 0) clipStartUs = firstUs
+                clipEndUs = lastUs + frameUs
+                outputUs += clipEndUs - firstUs
             }
-            if (firstUs < 0) throw IOException("No audio in the chosen range")
+            if (clipStartUs < 0) throw IOException("No audio in the chosen range")
             muxer.stop()
         } finally {
             runCatching { muxer.release() }
         }
-        return Clip(out, "audio/mp4", "m4a", firstUs / 1000, (lastUs + frameUs) / 1000)
+        return Clip(out, "audio/mp4", "m4a", clipStartUs / 1000, clipEndUs / 1000)
     }
 
     // ---- Decode + re-encode ---------------------------------------------------------------
@@ -161,6 +174,7 @@ class ClipGenerator(private val context: Context) {
     ) {
         private val timeoutUs = 5_000L
         private val pending = PcmQueue()
+        private val info = MediaCodec.BufferInfo()
 
         // Decoder output (input to our resampler).
         private var inRate = 0
@@ -172,34 +186,66 @@ class ClipGenerator(private val context: Context) {
         private var outChannels = 0
         private var decimation = 1
 
-        fun run(range: ClipRange): Clip {
-            extractor.selectTrack(track)
-            extractor.seekTo(range.startUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
+        // Encoder and muxer: one continuous stream for the whole clip, across segments.
+        private var encoder: MediaCodec? = null
+        private lateinit var muxer: MediaMuxer
+        private var muxTrack = -1
+        private var muxerStarted = false
+        private var written = 0
+        private var encodedOutFrames = 0L
+        private var encoderEosSent = false
+        private var encoderDone = false
 
+        /** Where one decoded segment started in the song, and how many frames it gave. */
+        private inner class SegmentResult(val firstPcmUs: Long, val inFrames: Long)
+
+        fun run(plan: ClipPlan): Clip {
+            extractor.selectTrack(track)
             inFormat.setInteger(MediaFormat.KEY_PCM_ENCODING, AudioFormat.ENCODING_PCM_16BIT)
+            muxer = MediaMuxer(out.path, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
+            try {
+                // A looping clip is the end of the song, then its start, as one AAC stream.
+                val results = plan.segments.map { decodeSegment(it) }.filter { it.inFrames > 0 }
+                if (encoder == null || results.isEmpty()) throw IOException("No audio in the chosen range")
+                while (!encoderDone) pumpEncoder(finishing = true)
+                if (written == 0) throw IOException("No audio in the chosen range")
+                muxer.stop()
+
+                val first = results.first()
+                val last = results.last()
+                return Clip(
+                    out,
+                    "audio/mp4",
+                    "m4a",
+                    first.firstPcmUs / 1000,
+                    (last.firstPcmUs + last.inFrames * 1_000_000L / inRate) / 1000,
+                )
+            } finally {
+                encoder?.let {
+                    runCatching { it.stop() }
+                    runCatching { it.release() }
+                }
+                runCatching { muxer.release() }
+            }
+        }
+
+        /** Decodes [range] with a fresh decoder, queueing its PCM for the shared encoder. */
+        private fun decodeSegment(range: ClipRange): SegmentResult {
+            extractor.seekTo(range.startUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
             val decoder = try {
                 MediaCodec.createDecoderByType(mime).apply { configure(inFormat, null, null, 0) }
             } catch (e: Exception) {
                 throw UnsupportedFormatException(mime)
             }
-            var encoder: MediaCodec? = null
-            val muxer = MediaMuxer(out.path, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
-            var muxerStarted = false
             try {
                 decoder.start()
-                val info = MediaCodec.BufferInfo()
                 val wantedInFrames = { range.durationUs * inRate / 1_000_000L }
                 var acceptedInFrames = 0L
                 var firstPcmUs = -1L
-                var encodedOutFrames = 0L
                 var inputDone = false
                 var decoderDone = false
-                var encoderEosSent = false
-                var encoderDone = false
-                var muxTrack = -1
-                var written = 0
 
-                while (!encoderDone) {
+                while (!decoderDone) {
                     // 1. Feed the decoder.
                     if (!inputDone) {
                         val idx = decoder.dequeueInputBuffer(timeoutUs)
@@ -219,86 +265,80 @@ class ClipGenerator(private val context: Context) {
                     }
 
                     // 2. Drain the decoder, trim to the range, queue PCM for the encoder.
-                    if (!decoderDone) {
-                        val idx = decoder.dequeueOutputBuffer(info, timeoutUs)
-                        if (idx == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
-                            readDecoderFormat(decoder.outputFormat)
-                        } else if (idx >= 0) {
-                            if (info.size > 0) {
-                                if (inRate == 0) readDecoderFormat(decoder.outputFormat)
-                                val buf = decoder.getOutputBuffer(idx)!!
-                                buf.position(info.offset).limit(info.offset + info.size)
-                                val samples = readPcm(buf)
-                                val frames = samples.size / inChannels
-                                val skip = if (info.presentationTimeUs < range.startUs) {
-                                    ((range.startUs - info.presentationTimeUs) * inRate / 1_000_000L)
-                                        .toInt().coerceIn(0, frames)
-                                } else 0
-                                val take = min((frames - skip).toLong(), wantedInFrames() - acceptedInFrames)
-                                    .coerceAtLeast(0).toInt()
-                                if (take > 0) {
-                                    if (firstPcmUs < 0) {
-                                        firstPcmUs = info.presentationTimeUs + skip * 1_000_000L / inRate
-                                    }
-                                    pending.add(convert(samples, skip, take))
-                                    acceptedInFrames += take
-                                }
-                            }
-                            decoder.releaseOutputBuffer(idx, false)
-                            if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) decoderDone = true
-                        }
-                    }
-
-                    if (encoder == null && outRate > 0) encoder = createEncoder()
-                    if (decoderDone && encoder == null) throw IOException("Decoder produced no audio")
-                    val enc = encoder ?: continue
-
-                    // 3. Feed the encoder.
-                    if (!encoderEosSent && (!pending.isEmpty() || decoderDone)) {
-                        val idx = enc.dequeueInputBuffer(timeoutUs)
-                        if (idx >= 0) {
-                            val buf = enc.getInputBuffer(idx)!!
-                            buf.clear()
-                            val bytes = pending.drainInto(buf, outChannels)
-                            val pts = encodedOutFrames * 1_000_000L / outRate
-                            if (bytes == 0 && decoderDone) {
-                                enc.queueInputBuffer(idx, 0, 0, pts, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
-                                encoderEosSent = true
-                            } else {
-                                enc.queueInputBuffer(idx, 0, bytes, pts, 0)
-                                encodedOutFrames += bytes / (2 * outChannels)
-                            }
-                        }
-                    }
-
-                    // 4. Drain the encoder into the muxer.
-                    val idx = enc.dequeueOutputBuffer(info, timeoutUs)
+                    val idx = decoder.dequeueOutputBuffer(info, timeoutUs)
                     if (idx == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
-                        muxTrack = muxer.addTrack(enc.outputFormat)
-                        muxer.start()
-                        muxerStarted = true
+                        readDecoderFormat(decoder.outputFormat)
                     } else if (idx >= 0) {
-                        val buf = enc.getOutputBuffer(idx)!!
-                        val isConfig = info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG != 0
-                        if (!isConfig && info.size > 0 && muxerStarted) {
+                        if (info.size > 0) {
+                            if (inRate == 0) readDecoderFormat(decoder.outputFormat)
+                            val buf = decoder.getOutputBuffer(idx)!!
                             buf.position(info.offset).limit(info.offset + info.size)
-                            muxer.writeSampleData(muxTrack, buf, info)
-                            written++
+                            val samples = readPcm(buf)
+                            val frames = samples.size / inChannels
+                            val skip = if (info.presentationTimeUs < range.startUs) {
+                                ((range.startUs - info.presentationTimeUs) * inRate / 1_000_000L)
+                                    .toInt().coerceIn(0, frames)
+                            } else 0
+                            val take = min((frames - skip).toLong(), wantedInFrames() - acceptedInFrames)
+                                .coerceAtLeast(0).toInt()
+                            if (take > 0) {
+                                if (firstPcmUs < 0) {
+                                    firstPcmUs = info.presentationTimeUs + skip * 1_000_000L / inRate
+                                }
+                                pending.add(convert(samples, skip, take))
+                                acceptedInFrames += take
+                            }
                         }
-                        enc.releaseOutputBuffer(idx, false)
-                        if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) encoderDone = true
+                        decoder.releaseOutputBuffer(idx, false)
+                        if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) decoderDone = true
                     }
-                }
 
-                if (written == 0 || firstPcmUs < 0) throw IOException("No audio in the chosen range")
-                muxer.stop()
-                val startMs = firstPcmUs / 1000
-                return Clip(out, "audio/mp4", "m4a", startMs, startMs + acceptedInFrames * 1000 / inRate)
+                    // 3. Keep the encoder moving while decoding.
+                    if (encoder == null && outRate > 0) encoder = createEncoder()
+                    pumpEncoder(finishing = false)
+                }
+                return SegmentResult(firstPcmUs, acceptedInFrames)
             } finally {
                 runCatching { decoder.stop() }
                 runCatching { decoder.release() }
-                encoder?.let { runCatching { it.stop() }; runCatching { it.release() } }
-                runCatching { muxer.release() }
+            }
+        }
+
+        /** Feeds queued PCM to the encoder and moves one encoded buffer into the muxer. */
+        private fun pumpEncoder(finishing: Boolean) {
+            val enc = encoder ?: return
+            if (!encoderEosSent && (!pending.isEmpty() || finishing)) {
+                val idx = enc.dequeueInputBuffer(timeoutUs)
+                if (idx >= 0) {
+                    val buf = enc.getInputBuffer(idx)!!
+                    buf.clear()
+                    val bytes = pending.drainInto(buf, outChannels)
+                    val pts = encodedOutFrames * 1_000_000L / outRate
+                    if (bytes == 0 && finishing) {
+                        enc.queueInputBuffer(idx, 0, 0, pts, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
+                        encoderEosSent = true
+                    } else {
+                        enc.queueInputBuffer(idx, 0, bytes, pts, 0)
+                        encodedOutFrames += bytes / (2 * outChannels)
+                    }
+                }
+            }
+
+            val idx = enc.dequeueOutputBuffer(info, timeoutUs)
+            if (idx == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
+                muxTrack = muxer.addTrack(enc.outputFormat)
+                muxer.start()
+                muxerStarted = true
+            } else if (idx >= 0) {
+                val buf = enc.getOutputBuffer(idx)!!
+                val isConfig = info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG != 0
+                if (!isConfig && info.size > 0 && muxerStarted) {
+                    buf.position(info.offset).limit(info.offset + info.size)
+                    muxer.writeSampleData(muxTrack, buf, info)
+                    written++
+                }
+                enc.releaseOutputBuffer(idx, false)
+                if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) encoderDone = true
             }
         }
 
@@ -394,7 +434,7 @@ class ClipGenerator(private val context: Context) {
 
     // ---- Helpers --------------------------------------------------------------------------
 
-    private fun pickRange(format: MediaFormat, source: Uri, clipLengthUs: Long, random: Random): ClipRange {
+    private fun pickPlan(format: MediaFormat, source: Uri, clipLengthUs: Long, random: Random): ClipPlan {
         val durationUs = if (format.containsKey(MediaFormat.KEY_DURATION)) {
             format.getLong(MediaFormat.KEY_DURATION)
         } else 0L

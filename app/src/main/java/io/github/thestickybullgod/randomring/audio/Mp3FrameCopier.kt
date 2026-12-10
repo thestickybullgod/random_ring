@@ -196,9 +196,10 @@ object Mp3FrameCopier {
 
     /**
      * Writes the frames that start inside [range] to [out].
-     * Returns the range actually written, which is aligned to frame boundaries.
+     * Returns the range actually written, aligned to frame boundaries, or null if no frame
+     * starts inside [range] (it can be shorter than one frame).
      */
-    fun copy(data: ByteBuffer, index: Index, range: ClipRange, out: OutputStream): ClipRange {
+    fun copy(data: ByteBuffer, index: Index, range: ClipRange, out: OutputStream): ClipRange? {
         var firstFrame = -1
         var lastFrame = -1
         for (i in 0 until index.frameCount) {
@@ -208,7 +209,7 @@ object Mp3FrameCopier {
             if (firstFrame < 0) firstFrame = i
             lastFrame = i
         }
-        if (firstFrame < 0) throw IOException("No MP3 frames in the chosen range")
+        if (firstFrame < 0) return null
 
         val chunk = ByteArray(index.maxFrameLength)
         val src = data.duplicate()

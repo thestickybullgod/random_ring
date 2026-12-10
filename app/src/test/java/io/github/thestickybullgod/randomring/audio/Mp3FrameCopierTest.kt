@@ -61,7 +61,7 @@ class Mp3FrameCopierTest {
         val index = Mp3FrameCopier.index(data)
         val out = ByteArrayOutputStream()
         val range = ClipRange(10_000_000L, 40_000_000L)
-        val actual = Mp3FrameCopier.copy(data, index, range, out)
+        val actual = Mp3FrameCopier.copy(data, index, range, out)!!
 
         assertTrue(actual.startUs >= range.startUs)
         assertTrue(actual.endUs <= range.endUs + 26_123) // at most one frame past
@@ -72,6 +72,30 @@ class Mp3FrameCopierTest {
         assertEquals(0xFB.toByte(), bytes[1])
         // No Xing header in the clip.
         assertTrue(String(bytes, Charsets.ISO_8859_1).indexOf("Xing") < 0)
+    }
+
+    @Test
+    fun loopedClipIsSongEndThenSongStart() {
+        val data = song(2000)
+        val index = Mp3FrameCopier.index(data)
+        val late = ClipPlan(listOf(ClipRange(index.durationUs - 10_000_000L, index.durationUs), ClipRange(0, 20_000_000L)))
+        val out = ByteArrayOutputStream()
+        val written = late.segments.mapNotNull { Mp3FrameCopier.copy(data, index, it, out) }
+
+        assertEquals(2, written.size)
+        assertEquals(index.durationUs, written[0].endUs)
+        assertEquals(0L, written[1].startUs)
+        val total = written.sumOf { it.durationUs }
+        assertTrue(kotlin.math.abs(total - 30_000_000L) < 1_000_000L) // ±1 s
+        assertEquals(0, out.size() % frameLength)
+    }
+
+    @Test
+    fun segmentShorterThanAFrameCopiesNothing() {
+        val data = song(100)
+        val index = Mp3FrameCopier.index(data)
+        val tiny = ClipRange(index.durationUs - 5_000L, index.durationUs)
+        assertEquals(null, Mp3FrameCopier.copy(data, index, tiny, ByteArrayOutputStream()))
     }
 
     @Test

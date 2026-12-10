@@ -15,6 +15,7 @@ Free and open source, with no ads, tracking, accounts or network access.
 
 - Pick any song on your phone (MP3, M4A/AAC, and anything else your phone can decode, such as FLAC, OGG, Opus or WAV).
 - Choose the clip length, from 10 to 60 seconds.
+- Any point of the song can be the start. A clip that reaches the end of the song carries on from the beginning, so the last seconds get their turn too.
 - **Shuffle now** makes a new clip immediately; **Preview** plays the current one.
 - **New clip after every call** (on by default).
 - Optional timer: **also shuffle every 15 min to 24 h**.
