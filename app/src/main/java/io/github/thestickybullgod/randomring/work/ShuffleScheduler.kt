@@ -14,6 +14,8 @@ import java.util.concurrent.TimeUnit
 
 object ShuffleScheduler {
     const val KEY_TRIGGER = "trigger"
+    const val KEY_RANG = "rang"
+    const val KEY_ANSWERED = "answered"
     const val TRIGGER_MANUAL = "manual"
     const val TRIGGER_CALL = "call"
     const val TRIGGER_PERIODIC = "periodic"
@@ -28,6 +30,15 @@ object ShuffleScheduler {
     fun shuffleNow(context: Context, trigger: String) {
         val request = OneTimeWorkRequestBuilder<ShuffleWorker>()
             .setInputData(workDataOf(KEY_TRIGGER to trigger))
+            .build()
+        WorkManager.getInstance(context)
+            .enqueueUniqueWork(UNIQUE_ONE_TIME, ExistingWorkPolicy.KEEP, request)
+    }
+
+    /** Queues a shuffle for a call that just ended; the worker checks whether it counts. */
+    fun shuffleAfterCall(context: Context, rang: Boolean, answered: Boolean) {
+        val request = OneTimeWorkRequestBuilder<ShuffleWorker>()
+            .setInputData(workDataOf(KEY_TRIGGER to TRIGGER_CALL, KEY_RANG to rang, KEY_ANSWERED to answered))
             .build()
         WorkManager.getInstance(context)
             .enqueueUniqueWork(UNIQUE_ONE_TIME, ExistingWorkPolicy.KEEP, request)

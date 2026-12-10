@@ -18,6 +18,7 @@ import io.github.thestickybullgod.randomring.audio.TrackInfoReader
 import io.github.thestickybullgod.randomring.data.Lines
 import io.github.thestickybullgod.randomring.data.Settings
 import io.github.thestickybullgod.randomring.data.SettingsStore
+import io.github.thestickybullgod.randomring.data.ShuffleAfter
 import io.github.thestickybullgod.randomring.receivers.CallStateLog
 import io.github.thestickybullgod.randomring.ringtone.RingtoneSetter
 import io.github.thestickybullgod.randomring.work.ShuffleScheduler
@@ -105,6 +106,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun setClipLength(seconds: Int) = viewModelScope.launch { store.setClipLength(seconds) }
 
     fun setAutoShuffle(enabled: Boolean) = viewModelScope.launch { store.setAutoShuffle(enabled) }
+
+    fun setShuffleAfter(after: ShuffleAfter) = viewModelScope.launch { store.setShuffleAfter(after) }
+
+    fun setEveryNRings(n: Int) = viewModelScope.launch { store.setEveryNRings(n) }
 
     fun setLines(lines: Lines) = viewModelScope.launch { store.setLines(lines) }
 

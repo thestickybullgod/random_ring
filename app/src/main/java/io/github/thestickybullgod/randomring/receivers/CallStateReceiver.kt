@@ -26,9 +26,27 @@ class CallStateReceiver : BroadcastReceiver() {
         if (state == previous) return
         prefs.edit { putString(CallStateLog.KEY_LAST_STATE, state) }
 
-        if (state == TelephonyManager.EXTRA_STATE_IDLE) {
-            prefs.edit { putLong(CallStateLog.KEY_LAST_CALL_END, System.currentTimeMillis()) }
-            ShuffleScheduler.shuffleNow(context, ShuffleScheduler.TRIGGER_CALL)
+        when (state) {
+            // Ringing: an incoming call, not answered (yet).
+            TelephonyManager.EXTRA_STATE_RINGING -> prefs.edit {
+                putBoolean(CallStateLog.KEY_RANG, true)
+                putBoolean(CallStateLog.KEY_ANSWERED, false)
+            }
+            // Off-hook: answered if it rang first; otherwise an outgoing call.
+            TelephonyManager.EXTRA_STATE_OFFHOOK -> prefs.edit {
+                putBoolean(CallStateLog.KEY_ANSWERED, prefs.getBoolean(CallStateLog.KEY_RANG, false))
+            }
+            TelephonyManager.EXTRA_STATE_IDLE -> {
+                val rang = prefs.getBoolean(CallStateLog.KEY_RANG, false)
+                val answered = prefs.getBoolean(CallStateLog.KEY_ANSWERED, false)
+                prefs.edit {
+                    putBoolean(CallStateLog.KEY_RANG, false)
+                    putBoolean(CallStateLog.KEY_ANSWERED, false)
+                    putLong(CallStateLog.KEY_LAST_CALL_END, System.currentTimeMillis())
+                }
+                // The worker decides, from the user's settings, whether this call counts.
+                ShuffleScheduler.shuffleAfterCall(context, rang = rang, answered = answered)
+            }
         }
     }
 }
@@ -37,6 +55,8 @@ class CallStateReceiver : BroadcastReceiver() {
 object CallStateLog {
     const val KEY_LAST_STATE = "last_state"
     const val KEY_LAST_CALL_END = "last_call_end"
+    const val KEY_RANG = "rang"
+    const val KEY_ANSWERED = "answered"
 
     fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences("call_state", Context.MODE_PRIVATE)

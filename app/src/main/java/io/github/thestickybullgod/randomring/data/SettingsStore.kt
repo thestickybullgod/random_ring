@@ -43,12 +43,30 @@ enum class Lines {
     val includesSim2: Boolean get() = this != SIM1
 }
 
+/** Which ended calls make a new clip (when after-call shuffling is on). */
+enum class ShuffleAfter {
+    /** Any call that rang: answered, missed or declined. Outgoing calls are ignored. */
+    EVERY_RING,
+
+    /** Every call, incoming or outgoing. */
+    EVERY_CALL,
+
+    /** Every Nth call that rang. */
+    EVERY_NTH_RING,
+
+    /** Calls that rang and weren't answered (missed or declined). */
+    MISSED_ONLY,
+}
+
 data class Settings(
     val trackUri: Uri?,
     val trackTitle: String?,
     val trackDurationMs: Long,
     val clipLengthSec: Int,
     val autoShuffle: Boolean,
+    val shuffleAfter: ShuffleAfter,
+    val everyNRings: Int,
+    val ringCount: Int,
     val lines: Lines,
     val periodicEnabled: Boolean,
     val periodicMinutes: Int,
@@ -65,6 +83,8 @@ data class Settings(
         const val DEFAULT_CLIP_SEC = 30
         const val DEFAULT_PERIODIC_MINUTES = 60
         val PERIODIC_CHOICES = listOf(15, 30, 60, 180, 360, 720, 1440)
+        const val DEFAULT_EVERY_N_RINGS = 3
+        val EVERY_N_CHOICES = listOf(2, 3, 5, 10)
     }
 }
 
@@ -78,6 +98,9 @@ class SettingsStore(context: Context) {
         val CLIP_LENGTH = intPreferencesKey("clip_length_sec")
         val AUTO_SHUFFLE = booleanPreferencesKey("auto_shuffle")
         val LINES = stringPreferencesKey("lines")
+        val SHUFFLE_AFTER = stringPreferencesKey("shuffle_after")
+        val EVERY_N_RINGS = intPreferencesKey("every_n_rings")
+        val RING_COUNT = intPreferencesKey("ring_count")
         val PERIODIC_ENABLED = booleanPreferencesKey("periodic_enabled")
         val PERIODIC_MINUTES = intPreferencesKey("periodic_minutes")
         val ACTIVE_SLOT = stringPreferencesKey("active_slot")
@@ -107,6 +130,27 @@ class SettingsStore(context: Context) {
 
     suspend fun setAutoShuffle(enabled: Boolean) = dataStore.edit { it[Keys.AUTO_SHUFFLE] = enabled }
 
+    suspend fun setShuffleAfter(after: ShuffleAfter) = dataStore.edit {
+        it[Keys.SHUFFLE_AFTER] = after.name
+        it[Keys.RING_COUNT] = 0
+    }
+
+    suspend fun setEveryNRings(n: Int) = dataStore.edit {
+        it[Keys.EVERY_N_RINGS] = n.coerceAtLeast(1)
+        it[Keys.RING_COUNT] = 0
+    }
+
+    /** Counts one more ring; returns true (and starts counting again) when the Nth is reached. */
+    suspend fun countRing(every: Int): Boolean {
+        var due = false
+        dataStore.edit {
+            val count = (it[Keys.RING_COUNT] ?: 0) + 1
+            due = count >= every
+            it[Keys.RING_COUNT] = if (due) 0 else count
+        }
+        return due
+    }
+
     suspend fun setLines(lines: Lines) = dataStore.edit { it[Keys.LINES] = lines.name }
 
     suspend fun setPeriodic(enabled: Boolean, minutes: Int) = dataStore.edit {
@@ -134,6 +178,10 @@ class SettingsStore(context: Context) {
         trackDurationMs = this[Keys.TRACK_DURATION] ?: 0L,
         clipLengthSec = this[Keys.CLIP_LENGTH] ?: Settings.DEFAULT_CLIP_SEC,
         autoShuffle = this[Keys.AUTO_SHUFFLE] ?: true,
+        shuffleAfter = this[Keys.SHUFFLE_AFTER]?.let { runCatching { ShuffleAfter.valueOf(it) }.getOrNull() }
+            ?: ShuffleAfter.EVERY_RING,
+        everyNRings = this[Keys.EVERY_N_RINGS] ?: Settings.DEFAULT_EVERY_N_RINGS,
+        ringCount = this[Keys.RING_COUNT] ?: 0,
         lines = this[Keys.LINES]?.let { runCatching { Lines.valueOf(it) }.getOrNull() } ?: Lines.SIM1,
         periodicEnabled = this[Keys.PERIODIC_ENABLED] ?: false,
         periodicMinutes = this[Keys.PERIODIC_MINUTES] ?: Settings.DEFAULT_PERIODIC_MINUTES,

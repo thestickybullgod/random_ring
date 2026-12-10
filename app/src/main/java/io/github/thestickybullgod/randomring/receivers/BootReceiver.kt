@@ -24,6 +24,8 @@ class BootReceiver : BroadcastReceiver() {
         // A call can't be in progress at boot; clear any state left by a shutdown mid-call.
         CallStateLog.prefs(context).edit {
             putString(CallStateLog.KEY_LAST_STATE, TelephonyManager.EXTRA_STATE_IDLE)
+            putBoolean(CallStateLog.KEY_RANG, false)
+            putBoolean(CallStateLog.KEY_ANSWERED, false)
         }
 
         val pending = goAsync()

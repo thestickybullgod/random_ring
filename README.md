@@ -17,7 +17,7 @@ Free and open source, with no ads, tracking, accounts or network access.
 - Choose the clip length, from 10 to 60 seconds.
 - Any point of the song can be the start. A clip that reaches the end of the song carries on from the beginning, so the last seconds get their turn too.
 - **Shuffle now** makes a new clip immediately; **Preview** plays the current one.
-- **New clip after every call** (on by default).
+- **New clip after calls**, on by default. Choose when: after **every incoming ring** (answered, missed or declined; the default), after **every call** (outgoing too), after **every Nth ring** (2, 3, 5 or 10), or after **missed calls only**.
 - Optional timer: **also shuffle every 15 min to 24 h**.
 - Choose the line: **SIM 1 (default)**, **SIM 2**, or **both** (see [Dual SIM](#dual-sim--esim)).
 - Status: permissions, when the last clip was made and which part of the song it uses (e.g. `1:42–2:12`), and when the last call end was detected.

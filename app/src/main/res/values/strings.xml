@@ -35,7 +35,20 @@
 
     <!-- Automatic -->
     <string name="auto_title">Automatic</string>
-    <string name="auto_after_call">New clip after every call</string>
+    <string name="auto_after_call">New clip after calls</string>
+    <string name="after_title">Shuffle after:</string>
+    <string name="after_every_ring">Every incoming ring</string>
+    <string name="after_every_call">Every call</string>
+    <string name="after_every_nth">Every Nth ring</string>
+    <string name="after_missed">Missed calls only</string>
+    <plurals name="after_n_rings">
+        <item quantity="one">%1$d ring</item>
+        <item quantity="other">%1$d rings</item>
+    </plurals>
+    <string name="after_every_ring_note">A new clip after every call that rang, whether you answered, missed or declined it. Your own outgoing calls don\'t count.</string>
+    <string name="after_every_call_note">A new clip after every call, including your own outgoing calls.</string>
+    <string name="after_every_nth_note">Keeps the same clip for several incoming calls, then makes a new one.</string>
+    <string name="after_missed_note">A new clip only after calls you didn\'t answer (missed or declined). Answered calls keep the current clip.</string>
     <string name="auto_periodic">Also shuffle on a timer</string>
     <string name="auto_periodic_every">Every:</string>
     <string name="interval_minutes">%1$d min</string>
@@ -57,6 +70,7 @@
     <string name="status_phone_missing">Phone-state access: not granted (manual and timer shuffle only)</string>
     <string name="status_no_clip">No clip made yet.</string>
     <string name="status_last_clip">Last clip: %1$s · %2$s–%3$s</string>
+    <string name="status_rings_left">Rings until the next clip: %1$d</string>
     <string name="status_last_call">Last call end detected: %1$s</string>
     <string name="status_not_active">Your ringtone is currently something else. Tap Shuffle now to switch back to Random Ring.</string>
 

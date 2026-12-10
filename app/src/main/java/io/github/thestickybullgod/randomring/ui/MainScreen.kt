@@ -45,12 +45,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.thestickybullgod.randomring.R
 import io.github.thestickybullgod.randomring.data.Lines
 import io.github.thestickybullgod.randomring.data.Settings
+import io.github.thestickybullgod.randomring.data.ShuffleAfter
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -63,6 +65,10 @@ fun MainScreen(vm: MainViewModel, onAbout: () -> Unit) {
     val message by vm.message.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
+
+    LaunchedEffect(shuffling) {
+        if (shuffling) vm.stopPreview()
+    }
 
     LaunchedEffect(message) {
         message?.let {
@@ -162,7 +168,8 @@ fun MainScreen(vm: MainViewModel, onAbout: () -> Unit) {
                     ) {
                         Text(stringResource(if (shuffling) R.string.shuffling else R.string.shuffle_now))
                     }
-                    OutlinedButton(onClick = vm::togglePreview, enabled = s.activeClipUri != null) {
+                    // The clip being previewed is replaced (and deleted) by a shuffle.
+                    OutlinedButton(onClick = vm::togglePreview, enabled = s.activeClipUri != null && !shuffling) {
                         Text(stringResource(if (previewing) R.string.stop else R.string.preview))
                     }
                 }
@@ -173,6 +180,45 @@ fun MainScreen(vm: MainViewModel, onAbout: () -> Unit) {
                 SwitchRow(stringResource(R.string.auto_after_call), s.autoShuffle) { on ->
                     vm.setAutoShuffle(on)
                     if (on && !system.phoneStateGranted) requestPermission.launch(Manifest.permission.READ_PHONE_STATE)
+                }
+                if (s.autoShuffle) {
+                    Text(stringResource(R.string.after_title), style = MaterialTheme.typography.bodySmall)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(
+                            ShuffleAfter.EVERY_RING to R.string.after_every_ring,
+                            ShuffleAfter.EVERY_CALL to R.string.after_every_call,
+                            ShuffleAfter.EVERY_NTH_RING to R.string.after_every_nth,
+                            ShuffleAfter.MISSED_ONLY to R.string.after_missed,
+                        ).forEach { (after, label) ->
+                            FilterChip(
+                                selected = s.shuffleAfter == after,
+                                onClick = { vm.setShuffleAfter(after) },
+                                label = { Text(stringResource(label)) },
+                            )
+                        }
+                    }
+                    if (s.shuffleAfter == ShuffleAfter.EVERY_NTH_RING) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Settings.EVERY_N_CHOICES.forEach { n ->
+                                FilterChip(
+                                    selected = s.everyNRings == n,
+                                    onClick = { vm.setEveryNRings(n) },
+                                    label = { Text(pluralStringResource(R.plurals.after_n_rings, n, n)) },
+                                )
+                            }
+                        }
+                    }
+                    Text(
+                        stringResource(
+                            when (s.shuffleAfter) {
+                                ShuffleAfter.EVERY_RING -> R.string.after_every_ring_note
+                                ShuffleAfter.EVERY_CALL -> R.string.after_every_call_note
+                                ShuffleAfter.EVERY_NTH_RING -> R.string.after_every_nth_note
+                                ShuffleAfter.MISSED_ONLY -> R.string.after_missed_note
+                            },
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
                 }
                 SwitchRow(stringResource(R.string.auto_periodic), s.periodicEnabled) { on ->
                     vm.setPeriodic(on, s.periodicMinutes)
@@ -237,6 +283,9 @@ fun MainScreen(vm: MainViewModel, onAbout: () -> Unit) {
                     )
                 } else {
                     Text(stringResource(R.string.status_no_clip))
+                }
+                if (s.autoShuffle && s.shuffleAfter == ShuffleAfter.EVERY_NTH_RING) {
+                    Text(stringResource(R.string.status_rings_left, s.everyNRings - s.ringCount))
                 }
                 if (system.lastCallEndMillis > 0) {
                     Text(stringResource(R.string.status_last_call, formatWhen(context, system.lastCallEndMillis)))
