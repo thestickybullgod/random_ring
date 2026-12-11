@@ -5,15 +5,19 @@ skills, and every phone helps. Different phone makers and dual-SIM phones are es
 
 Copy this checklist into your feedback post, or just tick off what you tried.
 
+> **Installed Random Ring from an APK (GitHub or planetarchives.org)? Please don't follow this checklist.** Testing an
+> APK install doesn't count toward Google Play's closed test. For this checklist, Random Ring must be installed from
+> Google Play as a closed tester: send me the email address of your Google account, then opt in with the closed
+> testing link I send you.
+
 ## Before you start
 
 - [ ] Your phone runs **Android 8.0 or newer**
-- [ ] You joined the tester group with the Google account on your phone:
-      https://groups.google.com/g/planetarchivesbeta
-- [ ] You opted in to the test (the link is posted in
-      [Beta testers wanted](https://github.com/thestickybullgod/random_ring/discussions/3) when the test opens)
+- [ ] You sent the email address of the Google account on your phone to
+      [support@planetarchives.org](mailto:support@planetarchives.org) (please don't post it in a public discussion)
+- [ ] You opted in to the test with the closed testing link I sent you
 - [ ] You uninstalled **Random Ring 1.0.0 or 1.0.1** if you had one (1.0.2 and later update from Google Play directly)
-- [ ] You installed Random Ring from **Google Play's test track**
+- [ ] You installed Random Ring from **Google Play's test track**, not from an APK
 
 > **Please stay in the test for 14 days in a row.** Google only counts testers who stay opted in for 14 days. You can
 > stop using the app, but please don't leave the test early.
