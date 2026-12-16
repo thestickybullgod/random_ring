@@ -13,7 +13,7 @@ Free and open source, with no ads, tracking, accounts or network access.
 
 ## Features
 
-- Pick one song or a whole list (up to 100) from your phone: MP3, M4A/AAC, and anything else your phone can decode, such as FLAC, OGG, Opus or WAV. With a list, each shuffle picks a random song (never the same one twice in a row), then a random point in it. Songs that can't be read are skipped and named in Status.
+- Pick one song or a whole list (up to 100) from your phone: MP3, M4A/AAC, and anything else your phone can decode, such as FLAC, OGG, Opus or WAV. With a list, each shuffle picks a random song (never the same one twice in a row), then a random point in it. Or choose what a shuffle changes: **part only** keeps the current song and plays a different part of it, **song only** plays a different song from its beginning. Songs that can't be read are skipped and named in Status.
 - Choose the clip length, from 10 to 60 seconds. With **Shorter clips for short songs** (on by default), a clip is at most a third of its song (never under 10 s), so short songs still ring from clearly different parts.
 - Any point of the song can be the start. A clip that reaches the end of the song carries on from the beginning, so the last seconds get their turn too.
 - **Shuffle now** makes a new clip immediately; **Preview** plays the current one.
@@ -52,7 +52,7 @@ The song itself is opened through the system file picker, so the app needs no st
 
 ## Google Play and APK installs
 
-From 1.0.2 the app ID is `com.planetarchives.random_ring`, and Google Play and the APKs on GitHub and planetarchives.org are signed with the same key, so either can update the other. Versions 1.0.0 and 1.0.1 used other app IDs: uninstall them before installing 1.0.2 (your song list and settings are reset).
+From 1.0.2 the app ID is `com.planetarchives.random_ring`, and Google Play and the APKs on GitHub and planetarchives.org are signed with the same key, so either can update the other. Versions 1.0.0 and 1.0.1 used other app IDs: uninstall them before installing 1.0.2 or later (your song list and settings are reset).
 
 ## Building
 
