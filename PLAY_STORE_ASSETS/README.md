@@ -20,7 +20,7 @@
 1. `01.png` New ringtone, every call (song list, clip length)
 2. `02.png` You pick when it shuffles (Automatic options)
 3. `03.png` Works with both SIMs (phone line, status)
-4. `04.png` Any part of the song (clip length, shorter clips)
+4. `04.png` You choose what changes (song and part, part only, song only)
 5. `05.png` Free and open source (About)
 
 All in: `PLAY_STORE_ASSETS/screenshots/`

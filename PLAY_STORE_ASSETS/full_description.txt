@@ -3,6 +3,7 @@ Android plays ringtones from the beginning every time. Random Ring changes that�
 🎵 YOUR MUSIC, YOUR WAY
 • Pick one song or a whole list (up to 100) from your phone
 • Supports MP3, M4A/AAC, FLAC, OGG, Opus, WAV, and more
+• Choose what each shuffle changes: song and part, part only, or song only
 • Choose clip length: 10–60 seconds
 • "Shorter clips for short songs" keeps variety even on 2-minute tracks
 
