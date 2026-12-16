@@ -20,6 +20,7 @@ import io.github.thestickybullgod.randomring.data.Lines
 import io.github.thestickybullgod.randomring.data.Settings
 import io.github.thestickybullgod.randomring.data.SettingsStore
 import io.github.thestickybullgod.randomring.data.ShuffleAfter
+import io.github.thestickybullgod.randomring.data.ShuffleMode
 import io.github.thestickybullgod.randomring.data.Sim2Method
 import io.github.thestickybullgod.randomring.data.Track
 import io.github.thestickybullgod.randomring.work.Line
@@ -151,6 +152,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun setClipLength(seconds: Int) = viewModelScope.launch { store.setClipLength(seconds) }
 
     fun setFitToSong(on: Boolean) = viewModelScope.launch { store.setFitToSong(on) }
+
+    fun setShuffleMode(mode: ShuffleMode) = viewModelScope.launch { store.setShuffleMode(mode) }
 
     fun setAutoShuffle(enabled: Boolean) = viewModelScope.launch { store.setAutoShuffle(enabled) }
 

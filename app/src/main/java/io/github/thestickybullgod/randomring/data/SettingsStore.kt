@@ -71,6 +71,21 @@ enum class ShuffleAfter {
     MISSED_ONLY,
 }
 
+/** What a shuffle changes about the clip. */
+enum class ShuffleMode {
+    /** A random song, from a random point in it. */
+    SONG_AND_PART,
+
+    /** The same song as the current clip, from a new random point. */
+    PART_ONLY,
+
+    /** A new random song, always from its beginning. */
+    SONG_ONLY;
+
+    val changesSong: Boolean get() = this != PART_ONLY
+    val changesPart: Boolean get() = this != SONG_ONLY
+}
+
 /**
  * The ringtones that were selected before Random Ring took over, so they can be restored.
  * [defaultUri] null means the ringtone was set to silent.
@@ -81,7 +96,7 @@ data class RingtoneSnapshot(val defaultUri: String?, val secondLine: Map<String,
 data class Track(val uri: Uri, val title: String, val durationMs: Long)
 
 data class Settings(
-    /** The songs to pick from; each shuffle picks one at random, then a random point in it. */
+    /** The songs to pick from; see [shuffleMode] for what each shuffle changes. */
     val tracks: List<Track>,
     /** The song the current clip came from. */
     val lastTrackUri: Uri?,
@@ -89,6 +104,7 @@ data class Settings(
     val clipLengthSec: Int,
     /** Shorter clips for short songs: at most a third of the song, up to [clipLengthSec]. */
     val fitToSong: Boolean,
+    val shuffleMode: ShuffleMode,
     val autoShuffle: Boolean,
     val shuffleAfter: ShuffleAfter,
     val everyNRings: Int,
@@ -158,6 +174,7 @@ class SettingsStore(context: Context) {
         val LAST_TRACK_TITLE = stringPreferencesKey("last_track_title")
         val CLIP_LENGTH = intPreferencesKey("clip_length_sec")
         val FIT_TO_SONG = booleanPreferencesKey("fit_to_song")
+        val SHUFFLE_MODE = stringPreferencesKey("shuffle_mode")
         val AUTO_SHUFFLE = booleanPreferencesKey("auto_shuffle")
         val LINES = stringPreferencesKey("lines")
         val SHUFFLE_AFTER = stringPreferencesKey("shuffle_after")
@@ -235,6 +252,8 @@ class SettingsStore(context: Context) {
     }
 
     suspend fun setFitToSong(on: Boolean) = dataStore.edit { it[Keys.FIT_TO_SONG] = on }
+
+    suspend fun setShuffleMode(mode: ShuffleMode) = dataStore.edit { it[Keys.SHUFFLE_MODE] = mode.name }
 
     suspend fun setClipLength(seconds: Int) = dataStore.edit {
         it[Keys.CLIP_LENGTH] = seconds.coerceIn(Settings.MIN_CLIP_SEC, Settings.MAX_CLIP_SEC)
@@ -334,6 +353,8 @@ class SettingsStore(context: Context) {
         lastTrackTitle = this[Keys.LAST_TRACK_TITLE],
         clipLengthSec = this[Keys.CLIP_LENGTH] ?: Settings.DEFAULT_CLIP_SEC,
         fitToSong = this[Keys.FIT_TO_SONG] ?: true,
+        shuffleMode = this[Keys.SHUFFLE_MODE]?.let { runCatching { ShuffleMode.valueOf(it) }.getOrNull() }
+            ?: ShuffleMode.SONG_AND_PART,
         autoShuffle = this[Keys.AUTO_SHUFFLE] ?: true,
         shuffleAfter = this[Keys.SHUFFLE_AFTER]?.let { runCatching { ShuffleAfter.valueOf(it) }.getOrNull() }
             ?: ShuffleAfter.EVERY_RING,

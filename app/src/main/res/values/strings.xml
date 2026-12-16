@@ -28,10 +28,16 @@
     <string name="song_pick">Choose songs</string>
     <string name="song_add">Add songs</string>
     <string name="song_remove">Remove</string>
-    <string name="songs_note">Each shuffle picks a random song, then a random point in it, and never the same song twice in a row.</string>
     <string name="songs_limit">The song list is full (limit: %1$d).</string>
 
     <!-- Clip -->
+    <string name="mode_title">Each shuffle changes:</string>
+    <string name="mode_song_and_part">Song and part</string>
+    <string name="mode_part_only">Part only</string>
+    <string name="mode_song_only">Song only</string>
+    <string name="mode_song_and_part_note">A random song from your list, from a random point in it. Never the same song twice in a row.</string>
+    <string name="mode_part_only_note">Keeps the song your ringtone is from now and plays a different part of it each time. To move to another song, shuffle once with Song and part.</string>
+    <string name="mode_song_only_note">A different song each time, always from its beginning. Never the same song twice in a row.</string>
     <string name="clip_length">Clip length: %1$d s</string>
     <string name="clip_length_max">Clip length: up to %1$d s</string>
     <string name="fit_to_song">Shorter clips for short songs</string>

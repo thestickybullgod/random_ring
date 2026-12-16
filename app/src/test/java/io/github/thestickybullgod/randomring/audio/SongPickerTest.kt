@@ -38,4 +38,14 @@ class SongPickerTest {
     fun unknownLastSongIsIgnored() {
         assertTrue(SongPicker.order(3, lastIndex = 7).size == 3)
     }
+
+    @Test
+    fun keepLastTriesTheSameSongFirst() {
+        val random = Random(5)
+        repeat(1000) {
+            val order = SongPicker.order(5, lastIndex = 2, random = random, keepLast = true)
+            assertEquals(setOf(0, 1, 2, 3, 4), order.toSet())
+            assertEquals(2, order.first())
+        }
+    }
 }

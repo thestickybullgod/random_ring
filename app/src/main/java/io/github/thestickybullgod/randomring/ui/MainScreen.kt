@@ -59,6 +59,7 @@ import io.github.thestickybullgod.randomring.R
 import io.github.thestickybullgod.randomring.data.Lines
 import io.github.thestickybullgod.randomring.data.Settings
 import io.github.thestickybullgod.randomring.data.ShuffleAfter
+import io.github.thestickybullgod.randomring.data.ShuffleMode
 import io.github.thestickybullgod.randomring.data.Sim2Method
 import io.github.thestickybullgod.randomring.data.Track
 import io.github.thestickybullgod.randomring.work.Line
@@ -209,6 +210,30 @@ fun MainScreen(vm: MainViewModel, onAbout: () -> Unit) {
 
             // ---- Clip ----
             Section(null) {
+                Text(stringResource(R.string.mode_title), style = MaterialTheme.typography.bodySmall)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(
+                        ShuffleMode.SONG_AND_PART to R.string.mode_song_and_part,
+                        ShuffleMode.PART_ONLY to R.string.mode_part_only,
+                        ShuffleMode.SONG_ONLY to R.string.mode_song_only,
+                    ).forEach { (mode, label) ->
+                        FilterChip(
+                            selected = s.shuffleMode == mode,
+                            onClick = { vm.setShuffleMode(mode) },
+                            label = { Text(stringResource(label)) },
+                        )
+                    }
+                }
+                Text(
+                    stringResource(
+                        when (s.shuffleMode) {
+                            ShuffleMode.SONG_AND_PART -> R.string.mode_song_and_part_note
+                            ShuffleMode.PART_ONLY -> R.string.mode_part_only_note
+                            ShuffleMode.SONG_ONLY -> R.string.mode_song_only_note
+                        },
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                )
                 var length by remember(s.clipLengthSec) { mutableFloatStateOf(s.clipLengthSec.toFloat()) }
                 Text(stringResource(if (s.fitToSong) R.string.clip_length_max else R.string.clip_length, length.roundToInt()))
                 Slider(
@@ -493,7 +518,6 @@ private fun SongList(title: String, tracks: List<Track>, onAdd: () -> Unit, onRe
                 TextButton(onClick = { onRemove(track.uri) }) { Text(stringResource(R.string.song_remove)) }
             }
         }
-        if (tracks.size > 1) Text(stringResource(R.string.songs_note), style = MaterialTheme.typography.bodySmall)
         OutlinedButton(onClick = onAdd) {
             Text(stringResource(if (tracks.isEmpty()) R.string.song_pick else R.string.song_add))
         }

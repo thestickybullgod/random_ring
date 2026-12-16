@@ -52,4 +52,12 @@ class ClipRangePickerTest {
     fun exactLengthSongUsesWholeSongOnce() {
         assertEquals(listOf(ClipRange(0, clip)), ClipRangePicker.pick(clip, clip).segments)
     }
+
+    @Test
+    fun fromStartAlwaysStartsAtTheBeginning() {
+        val random = Random(11)
+        repeat(100) {
+            assertEquals(listOf(ClipRange(0, clip)), ClipRangePicker.pick(200_000_000L, clip, random, fromStart = true).segments)
+        }
+    }
 }

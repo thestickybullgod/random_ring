@@ -28,8 +28,8 @@ android {
         applicationId = "com.planetarchives.random_ring"
         minSdk = 26
         targetSdk = 37
-        versionCode = 4
-        versionName = "1.0.3"
+        versionCode = 5
+        versionName = "1.0.4"
 
         // Google Play doesn't allow linking to outside donation pages; build for Play with
         // `-Pplay` to leave the Donate button out. All other builds show it.

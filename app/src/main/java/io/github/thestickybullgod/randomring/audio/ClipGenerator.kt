@@ -45,13 +45,15 @@ class ClipGenerator(private val context: Context) {
 
     /**
      * Cuts a random clip from [source]. With [forceM4a], the result is always an .m4a (MP3 songs
-     * are re-encoded), for a file whose format must stay the same from clip to clip.
+     * are re-encoded), for a file whose format must stay the same from clip to clip. With
+     * [fromStart], the clip is the beginning of the song instead of a random part.
      */
     suspend fun generate(
         source: Uri,
         clipLengthMs: Long,
         random: Random = Random.Default,
         forceM4a: Boolean = false,
+        fromStart: Boolean = false,
     ): Clip =
         withContext(Dispatchers.IO) {
             val outDir = File(context.cacheDir, "clips").apply { mkdirs() }
@@ -81,12 +83,12 @@ class ClipGenerator(private val context: Context) {
                 val format = extractor.getTrackFormat(track)
                 when (val mime = format.getString(MediaFormat.KEY_MIME)) {
                     MediaFormat.MIMETYPE_AUDIO_MPEG if !forceM4a ->
-                        copyMp3(source, clipLengthUs, random, File(outDir, "clip.mp3"))
+                        copyMp3(source, clipLengthUs, random, fromStart, File(outDir, "clip.mp3"))
                     MediaFormat.MIMETYPE_AUDIO_AAC ->
-                        remuxAac(extractor, track, format, source, clipLengthUs, random, File(outDir, "clip.m4a"))
+                        remuxAac(extractor, track, format, source, clipLengthUs, random, fromStart, File(outDir, "clip.m4a"))
                     else ->
                         Transcoder(extractor, track, format, mime ?: "", File(outDir, "clip.m4a"))
-                            .run(pickPlan(format, source, clipLengthUs, random))
+                            .run(pickPlan(format, source, clipLengthUs, random, fromStart))
                 }
             } finally {
                 extractor.release()
@@ -96,10 +98,10 @@ class ClipGenerator(private val context: Context) {
 
     // ---- MP3 ----------------------------------------------------------------------------
 
-    private fun copyMp3(source: Uri, clipLengthUs: Long, random: Random, out: File): Clip {
+    private fun copyMp3(source: Uri, clipLengthUs: Long, random: Random, fromStart: Boolean, out: File): Clip {
         val data = readAll(source)
         val index = Mp3FrameCopier.index(data)
-        val plan = ClipRangePicker.pick(index.durationUs, clipLengthUs, random)
+        val plan = ClipRangePicker.pick(index.durationUs, clipLengthUs, random, fromStart)
         // A clip that loops is the end of the song followed by its start, frame after frame.
         val written = out.outputStream().buffered().use { stream ->
             plan.segments.mapNotNull { Mp3FrameCopier.copy(data, index, it, stream) }
@@ -133,9 +135,10 @@ class ClipGenerator(private val context: Context) {
         source: Uri,
         clipLengthUs: Long,
         random: Random,
+        fromStart: Boolean,
         out: File,
     ): Clip {
-        val plan = pickPlan(format, source, clipLengthUs, random)
+        val plan = pickPlan(format, source, clipLengthUs, random, fromStart)
         extractor.selectTrack(track)
 
         val sampleRate = format.getIntegerOr(MediaFormat.KEY_SAMPLE_RATE, 44100)
@@ -457,12 +460,18 @@ class ClipGenerator(private val context: Context) {
 
     // ---- Helpers --------------------------------------------------------------------------
 
-    private fun pickPlan(format: MediaFormat, source: Uri, clipLengthUs: Long, random: Random): ClipPlan {
+    private fun pickPlan(
+        format: MediaFormat,
+        source: Uri,
+        clipLengthUs: Long,
+        random: Random,
+        fromStart: Boolean,
+    ): ClipPlan {
         val durationUs = if (format.containsKey(MediaFormat.KEY_DURATION)) {
             format.getLong(MediaFormat.KEY_DURATION)
         } else 0L
         val resolved = if (durationUs > 0) durationUs else TrackInfoReader.durationMs(context, source) * 1000
-        return ClipRangePicker.pick(resolved, clipLengthUs, random)
+        return ClipRangePicker.pick(resolved, clipLengthUs, random, fromStart)
     }
 
     private fun MediaFormat.getIntegerOr(key: String, default: Int): Int =
